@@ -2,7 +2,7 @@
 
 Homebridge plugin and small CLI/web app for pellet stoves with a **Tiemme 4HEAT Lite** WiFi module (also sold as PinKEY / WiKEY). It talks to the module **locally over TCP (port 80)**, so no cloud and no account are needed. The older 4HEAT module (SEL/SEC protocol) is supported as a secondary option.
 
-> **Status: beta, tested on one stove.** The protocol was reverse-engineered by others (see [Credits](#credits)), and this plugin has only been verified on a single 4HEAT Lite. Pellet stoves are heating appliances: read [Safety](#safety) before using automations.
+> **Status: beta.** Tested on a **Dielle Borea Hybrid** with a 4HEAT Lite module. The protocol was reverse-engineered by others (see [Credits](#credits)), and this plugin has only been verified on that one stove. Pellet stoves are heating appliances: read [Safety](#safety) before using automations.
 
 ## Which stoves use this module?
 
@@ -17,11 +17,11 @@ Brands that users report with a 4HEAT / TiEmme controller:
 - **Milkuz**
 - **Burnit** (Advant-Novation, NG01 board)
 
-This list comes from user reports in the community threads linked under [Credits](#credits), not from testing. **This plugin has only been tested on one 4HEAT Lite stove.** Other brands and board types may use different registers (the target temperature register already differs between stoves), so please open an issue with the output of `node app.js probe` and `node app.js scan` if yours behaves differently. Reports of brands that work, or don't, are very welcome.
+This list comes from user reports in the community threads linked under [Credits](#credits), not from testing. **This plugin has only been tested on a Dielle Borea Hybrid with a 4HEAT Lite module.** Other brands and board types may use different registers (the target temperature register already differs between stoves), so please open an issue with the output of `node app.js probe` and `node app.js scan` if yours behaves differently. Reports of brands that work, or don't, are very welcome.
 
 ## What works
 
-Verified on a real 4HEAT Lite:
+Verified on a Dielle Borea Hybrid with a 4HEAT Lite module:
 
 | Feature | Status |
 | --- | --- |
