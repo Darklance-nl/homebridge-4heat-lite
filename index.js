@@ -1,0 +1,176 @@
+'use strict';
+const { FourHeat, STATE_NAMES, OFF_STATES: SEL_OFF, HEATING_STATES: SEL_HEAT, BLOCK_STATES } = require('./fourheat');
+const { Lite, STATES: LITE_NAMES } = require('./lite');
+
+// Lite (2WC): statuscodes volgens docs van pafernanr/homeassistant-4heatlite
+const LITE_OFF = new Set([0, 7]);
+const LITE_HEAT = new Set([1, 2, 3, 4, 5, 6, 10, 13, 30, 31, 32, 33, 34]);
+
+const PLUGIN = 'homebridge-4heat-lite';
+const PLATFORM = 'FourHeatLite';
+
+module.exports = (api) => api.registerPlatform(PLATFORM, FourHeatPlatform);
+
+class FourHeatPlatform {
+  constructor(log, config, api) {
+    this.log = log;
+    this.config = config || {};
+    this.api = api;
+    this.accessories = [];
+    if (!this.config.host) {
+      log.error('Geen "host" ingesteld (bv. 192.168.1.47).');
+      return;
+    }
+    api.on('didFinishLaunching', () => this.setup());
+  }
+
+  configureAccessory(acc) { this.accessories.push(acc); }
+
+  setup() {
+    const { hap } = this.api;
+    const c = this.config;
+    const name = c.name || 'Pelletkachel';
+    const uuid = hap.uuid.generate(`4heat-${c.host}`);
+    let acc = this.accessories.find((a) => a.UUID === uuid);
+    if (!acc) {
+      acc = new this.api.platformAccessory(name, uuid);
+      this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [acc]);
+    }
+    new FourHeatAccessory(this, acc);
+  }
+}
+
+class FourHeatAccessory {
+  constructor(platform, acc) {
+    this.log = platform.log;
+    this.api = platform.api;
+    const { Service, Characteristic } = this.api.hap;
+    this.S = Service; this.C = Characteristic;
+    const c = platform.config;
+    this.cfg = {
+      protocol: c.protocol === 'sel' ? 'sel' : 'lite',
+      pollInterval: Math.max(30, c.pollInterval || 60) * 1000,
+      tempReg: String(c.temperatureRegister || '30017').replace(/^[A-Z]/, ''),
+      targetReg: String(c.targetRegister || '20180').replace(/^[A-Z]/, ''),
+      min: c.minTemp ?? (c.protocol === 'sel' ? 30 : 10),
+      max: c.maxTemp ?? (c.protocol === 'sel' ? 80 : 30),
+      exhaust: c.exhaustSensor !== false,
+    };
+    this.dev = new FourHeat({ host: c.host, port: c.port || 80, log: this.log });
+    this.lite = this.cfg.protocol === 'lite' ? new Lite(this.dev) : null;
+    this.OFF = this.lite ? LITE_OFF : SEL_OFF;
+    this.HEAT = this.lite ? LITE_HEAT : SEL_HEAT;
+    this.NAMES = this.lite ? LITE_NAMES : STATE_NAMES;
+    this.state = { code: 0, temp: 20, target: 60, error: 0, exhaust: 0, ok: false };
+
+    acc.getService(Service.AccessoryInformation)
+      .setCharacteristic(Characteristic.Manufacturer, 'Tiemme')
+      .setCharacteristic(Characteristic.Model, '4Heat Lite')
+      .setCharacteristic(Characteristic.SerialNumber, c.host);
+
+    this.th = acc.getService(Service.Thermostat) || acc.addService(Service.Thermostat, acc.displayName);
+    const th = this.th;
+    th.getCharacteristic(Characteristic.TargetHeatingCoolingState)
+      .setProps({ validValues: [0, 1] })
+      .onGet(() => this.state.code !== undefined && this.OFF.has(this.state.code) ? 0 : 1)
+      .onSet((v) => this.setPower(v === 1));
+    th.getCharacteristic(Characteristic.CurrentHeatingCoolingState)
+      .setProps({ validValues: [0, 1] })
+      .onGet(() => (this.HEAT.has(this.state.code) ? 1 : 0));
+    th.getCharacteristic(Characteristic.CurrentTemperature)
+      .setProps({ minValue: -20, maxValue: 150, minStep: 0.1 })
+      .onGet(() => this.fresh(this.state.temp));
+    th.getCharacteristic(Characteristic.TargetTemperature)
+      .setProps({ minValue: this.cfg.min, maxValue: this.cfg.max, minStep: this.lite ? 0.5 : 1 })
+      .onGet(() => this.fresh(this.clamp(this.state.target)))
+      .onSet((v) => this.setTarget(v));
+    th.getCharacteristic(Characteristic.TemperatureDisplayUnits).updateValue(0);
+    th.getCharacteristic(Characteristic.StatusFault)
+      || th.addOptionalCharacteristic(Characteristic.StatusFault);
+    th.getCharacteristic(Characteristic.StatusFault).onGet(() => (this.faulted() ? 1 : 0));
+
+    if (this.cfg.exhaust) {
+      this.ex = acc.getService('Rookgas') || acc.addService(Service.TemperatureSensor, 'Rookgas', 'exhaust');
+      this.ex.getCharacteristic(Characteristic.CurrentTemperature)
+        .setProps({ minValue: -20, maxValue: 500 })
+        .onGet(() => this.fresh(this.state.exhaust));
+    }
+
+    this.poll();
+    this.timer = setInterval(() => this.poll(), this.cfg.pollInterval);
+    this.api.on('shutdown', () => clearInterval(this.timer));
+  }
+
+  clamp(v) { return Math.min(this.cfg.max, Math.max(this.cfg.min, v)); }
+  faulted() { return BLOCK_STATES.has(this.state.code) || this.state.error > 0 || !this.state.ok; }
+  fresh(v) {
+    if (!this.state.ok && !this.state.seen) {
+      throw new this.api.hap.HapStatusError(-70402); // SERVICE_COMMUNICATION_FAILURE
+    }
+    return v;
+  }
+
+  async poll() {
+    try {
+      const s = this.state;
+      if (this.lite) {
+        const r = await this.lite.status();
+        s.code = r.state; s.error = r.error; s.exhaust = r.exhaust; s.temp = r.room;
+        if (r.target !== null) s.target = r.target;
+      } else {
+        const r = await this.dev.status();
+        const v = (id, d) => (r[id] ? r[id].value : d);
+        s.code = v('30001', s.code);
+        s.error = v('30002', 0);
+        s.exhaust = v('30005', s.exhaust);
+        const t = r[this.cfg.tempReg];
+        if (t) s.temp = t.value;
+        const tg = r[this.cfg.targetReg];
+        if (tg) s.target = tg.value;
+      }
+      if (!s.ok) this.log.info('Verbonden met 4Heat.');
+      s.ok = s.seen = true;
+      this.log.debug(`Status ${s.code} (${this.NAMES[s.code] || '?'}) temp=${s.temp} doel=${s.target} fout=${s.error}`);
+      this.push();
+    } catch (e) {
+      if (this.state.ok) this.log.warn(`4Heat niet bereikbaar: ${e.message}`);
+      else this.log.debug(`4Heat poll mislukt: ${e.message}`);
+      this.state.ok = false;
+      this.th.updateCharacteristic(this.C.StatusFault, 1);
+    }
+  }
+
+  push() {
+    const { C, th, state: s } = this;
+    th.updateCharacteristic(C.CurrentTemperature, s.temp);
+    th.updateCharacteristic(C.TargetTemperature, this.clamp(s.target));
+    th.updateCharacteristic(C.TargetHeatingCoolingState, this.OFF.has(s.code) ? 0 : 1);
+    th.updateCharacteristic(C.CurrentHeatingCoolingState, this.HEAT.has(s.code) ? 1 : 0);
+    th.updateCharacteristic(C.StatusFault, this.faulted() ? 1 : 0);
+    if (this.ex) this.ex.updateCharacteristic(C.CurrentTemperature, s.exhaust);
+  }
+
+  async setPower(on) {
+    this.log.info(`Kachel ${on ? 'aan' : 'uit'}`);
+    try {
+      const d = this.lite || this.dev;
+      await (on ? d.powerOn() : d.powerOff());
+    } catch (e) {
+      this.log.error(`Schakelen mislukt: ${e.message}`);
+      throw new this.api.hap.HapStatusError(-70402);
+    }
+    setTimeout(() => this.poll(), 8000);
+  }
+
+  async setTarget(v) {
+    this.log.info(`Doeltemperatuur ${v}°C`);
+    try {
+      if (this.lite) await this.lite.setTarget(this.clamp(v));
+      else await this.dev.setTarget(this.clamp(v), this.cfg.targetReg);
+      this.state.target = v;
+    } catch (e) {
+      this.log.error(`Instellen mislukt: ${e.message}`);
+      throw new this.api.hap.HapStatusError(-70402);
+    }
+  }
+}

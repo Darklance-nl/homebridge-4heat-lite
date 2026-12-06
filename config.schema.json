@@ -1,0 +1,20 @@
+{
+  "pluginAlias": "FourHeatLite",
+  "pluginType": "platform",
+  "singular": true,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": { "title": "Naam", "type": "string", "default": "Pelletkachel" },
+      "host": { "title": "IP-adres", "type": "string", "default": "192.168.1.47", "required": true },
+      "port": { "title": "Poort", "type": "integer", "default": 80 },
+      "protocol": { "title": "Module", "type": "string", "default": "lite", "oneOf": [ { "title": "4HEAT Lite (2WC)", "enum": ["lite"] }, { "title": "Oudere 4HEAT (SEL/SEC)", "enum": ["sel"] } ] },
+      "pollInterval": { "title": "Poll-interval (sec, min 30)", "type": "integer", "default": 60 },
+      "temperatureRegister": { "title": "Register huidige temperatuur", "type": "string", "default": "30017", "description": "30017 = ketelwater, 30006 = kamertemperatuur (alleen sommige modellen)" },
+      "targetRegister": { "title": "Register doeltemperatuur", "type": "string", "default": "20180" },
+      "minTemp": { "title": "Min. doeltemperatuur", "type": "integer", "default": 10 },
+      "maxTemp": { "title": "Max. doeltemperatuur", "type": "integer", "default": 30 },
+      "exhaustSensor": { "title": "Rookgastemperatuur als sensor", "type": "boolean", "default": true }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "homebridge-4heat-lite",
+  "version": "0.2.0",
+  "description": "Homebridge plugin for the Tiemme 4HEAT Lite (and older 4HEAT) WiFi module on pellet stoves. Local control over TCP, no cloud.",
+  "main": "index.js",
+  "license": "MIT",
+  "keywords": [
+    "homebridge-plugin",
+    "homebridge",
+    "4heat",
+    "4heat-lite",
+    "tiemme",
+    "pellet",
+    "pellet-stove",
+    "stove",
+    "homekit"
+  ],
+  "engines": {
+    "node": ">=18",
+    "homebridge": ">=1.6.0"
+  },
+  "files": [
+    "index.js",
+    "fourheat.js",
+    "lite.js",
+    "app.js",
+    "config.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/test.js && node test/lite-parse.js",
+    "start": "node app.js serve"
+  },
+  "author": "Darklance-nl",
+  "homepage": "https://github.com/Darklance-nl/homebridge-4heat-lite#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Darklance-nl/homebridge-4heat-lite.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Darklance-nl/homebridge-4heat-lite/issues"
+  },
+  "bin": {
+    "4heat": "app.js"
+  }
+}
