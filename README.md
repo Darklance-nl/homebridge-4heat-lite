@@ -4,6 +4,21 @@ Homebridge plugin and small CLI/web app for pellet stoves with a **Tiemme 4HEAT 
 
 > **Status: beta, tested on one stove.** The protocol was reverse-engineered by others (see [Credits](#credits)), and this plugin has only been verified on a single 4HEAT Lite. Pellet stoves are heating appliances: read [Safety](#safety) before using automations.
 
+## Which stoves use this module?
+
+4HEAT is not a stove brand but a **control unit and WiFi module made by [TiEmme elettronica](https://www.tiemme.com)** (Italy). Many pellet stove makers build it in or sell it as an accessory, often under their own name or app. The module itself is sold as *4HEAT*, *4HEAT Lite*, *PinKEY* or *WiKEY*, and works with TiEmme control boards such as NG01, NG21, MB100, MB250 and SY100/SY400.
+
+Brands that users report with a 4HEAT / TiEmme controller:
+
+- **Dielle** (Grecale, Scirocco, hydro stoves with a WiKEY module and the Dielle app)
+- **Moretti Design** (e.g. Aqua Vision)
+- **Oranier** (4HEAT is sold under the Oranier name)
+- **Bronpi** (4HEAT app described in the Trebol manual)
+- **Milkuz**
+- **Burnit** (Advant-Novation, NG01 board)
+
+This list comes from user reports in the community threads linked under [Credits](#credits), not from testing. **This plugin has only been tested on one 4HEAT Lite stove.** Other brands and board types may use different registers (the target temperature register already differs between stoves), so please open an issue with the output of `node app.js probe` and `node app.js scan` if yours behaves differently. Reports of brands that work, or don't, are very welcome.
+
 ## What works
 
 Verified on a real 4HEAT Lite:
