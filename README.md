@@ -4,6 +4,12 @@ Homebridge plugin and small CLI/web app for pellet stoves with a **Tiemme 4HEAT 
 
 > **Status: beta.** Tested on a **Dielle Borea Hybrid** with a 4HEAT Lite module. The protocol was reverse-engineered by others (see [Credits](#credits)), and this plugin has only been verified on that one stove. Pellet stoves are heating appliances: read [Safety](#safety) before using automations.
 
+## Screenshot
+
+<img src="docs/homekit-thermostat.png" alt="The stove as a thermostat in the Apple Home app" width="300">
+
+The stove as a thermostat in the Apple Home app: current room temperature, target temperature and an off/heat switch.
+
 ## Which stoves use this module?
 
 4HEAT is not a stove brand but a **control unit and WiFi module made by [TiEmme elettronica](https://www.tiemme.com)** (Italy). Many pellet stove makers build it in or sell it as an accessory, often under their own name or app. The module itself is sold as *4HEAT*, *4HEAT Lite*, *PinKEY* or *WiKEY*, and works with TiEmme control boards such as NG01, NG21, MB100, MB250 and SY100/SY400.
