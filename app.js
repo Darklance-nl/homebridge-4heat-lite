@@ -57,7 +57,7 @@ async function cli(args) {
       return;
     }
     case 'scan': { // alleen leesopdrachten, met pauze ertussen
-      const list = ['["2WC","1","03120069"]', '["2WC","1","030e01ed"]', '["2WC","1","030e016c"]', '["2WC","1","0312ffff"]', '["2WC","1","030c81"]'];
+      const list = ['["2WC","1","0310"]', '["2WC","1","0312fff7"]', '["2WC","1","0312ffe0"]', '["2WC","1","0312ffe8"]', '["2WC","1","03120069"]', '["2WC","1","030e01ed"]', '["2WC","1","030e016c"]', '["2WC","1","0312ffff"]', '["2WC","1","030c81"]'];
       for (const p of list) {
         if (p !== list[0]) await new Promise((r) => setTimeout(r, 4000));
         process.stdout.write(`>> ${p}\n`);
