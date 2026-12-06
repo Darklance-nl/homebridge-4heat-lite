@@ -102,6 +102,7 @@ docker restart homebridge
 
 ## Quirks of the module
 
+- If the module stops accepting connections (`ECONNREFUSED`), the plugin backs off (up to 10x the poll interval) and shows "No Response" in HomeKit after a few minutes instead of a stale value. The module usually recovers by itself; power-cycling the stove (when it is off and cooled down) always does.
 - It rejects requests that come too close together (`["ERR","1","4"]`) and sometimes answers `["ERR","1","5"]` when busy. The plugin waits between requests and retries.
 - Do **not** run the CLI/web app while Homebridge is running: concurrent clients make the module refuse both.
 - JSON must be compact. Spaces make the module answer `["ERR","1","1"]`.

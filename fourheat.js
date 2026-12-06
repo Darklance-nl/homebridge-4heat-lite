@@ -33,7 +33,8 @@ class FourHeat {
         done = true;
         clearTimeout(timer);
         clearTimeout(idle);
-        sock.destroy();
+        sock.end(); // netjes sluiten (FIN), de module kan slecht tegen afgebroken verbindingen
+        setTimeout(() => sock.destroy(), 300).unref();
         if (err && !buf) return reject(err);
         resolve(buf);
       };

@@ -97,15 +97,23 @@ class FourHeatAccessory {
         .onGet(() => this.fresh(this.state.exhaust));
     }
 
-    this.poll();
-    this.timer = setInterval(() => this.poll(), this.cfg.pollInterval);
-    this.api.on('shutdown', () => clearInterval(this.timer));
+    this.failures = 0;
+    this.loop();
+    this.api.on('shutdown', () => clearTimeout(this.timer));
+  }
+
+  // Poll-lus met backoff: als de module niet reageert, wacht langer (max 10x) zodat hij kan herstellen.
+  async loop() {
+    await this.poll();
+    const factor = Math.min(2 ** this.failures, 10);
+    this.timer = setTimeout(() => this.loop(), this.cfg.pollInterval * factor);
   }
 
   clamp(v) { return Math.min(this.cfg.max, Math.max(this.cfg.min, v)); }
   faulted() { return BLOCK_STATES.has(this.state.code) || this.state.error > 0 || !this.state.ok; }
   fresh(v) {
-    if (!this.state.ok && !this.state.seen) {
+    const stale = this.state.lastOk && Date.now() - this.state.lastOk > Math.max(5 * 60 * 1000, 3 * this.cfg.pollInterval);
+    if (stale || (!this.state.ok && !this.state.seen)) { // toon 'Geen reactie' i.p.v. een oude waarde
       throw new this.api.hap.HapStatusError(-70402); // SERVICE_COMMUNICATION_FAILURE
     }
     return v;
@@ -132,12 +140,15 @@ class FourHeatAccessory {
       }
       if (!s.ok) this.log.info('Verbonden met 4Heat.');
       s.ok = s.seen = true;
+      s.lastOk = Date.now();
+      this.failures = 0;
       this.log.debug(`Status ${s.code} (${this.NAMES[s.code] || '?'}) temp=${s.temp} doel=${s.target} fout=${s.error}`);
       this.push();
     } catch (e) {
       if (this.state.ok) this.log.warn(`4Heat niet bereikbaar: ${e.message}`);
       else this.log.debug(`4Heat poll mislukt: ${e.message}`);
       this.state.ok = false;
+      this.failures = Math.min(this.failures + 1, 4);
       this.th.updateCharacteristic(this.C.StatusFault, 1);
     }
   }
