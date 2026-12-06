@@ -1,4 +1,4 @@
-# homebridge-4heat-lite
+# homebridge 4heat lite
 
 Homebridge plugin and small CLI/web app for pellet stoves with a **Tiemme 4HEAT Lite** WiFi module (also sold as PinKEY / WiKEY). It talks to the module **locally over TCP (port 80)**, so no cloud and no account are needed. The older 4HEAT module (SEL/SEC protocol) is supported as a secondary option.
 
