@@ -14,6 +14,7 @@
       "targetRegister": { "title": "Register doeltemperatuur", "type": "string", "default": "20180" },
       "minTemp": { "title": "Min. doeltemperatuur", "type": "integer", "default": 10 },
       "maxTemp": { "title": "Max. doeltemperatuur", "type": "integer", "default": 30 },
+      "debug": { "title": "Debug: log elke poll", "type": "boolean", "default": false },
       "exhaustSensor": { "title": "Rookgastemperatuur als sensor", "type": "boolean", "default": true }
     }
   }

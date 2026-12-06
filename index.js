@@ -48,6 +48,7 @@ class FourHeatAccessory {
     this.S = Service; this.C = Characteristic;
     const c = platform.config;
     this.cfg = {
+      debug: c.debug === true,
       protocol: c.protocol === 'sel' ? 'sel' : 'lite',
       pollInterval: Math.max(30, c.pollInterval || 60) * 1000,
       tempReg: String(c.temperatureRegister || '30017').replace(/^[A-Z]/, ''),
@@ -117,6 +118,7 @@ class FourHeatAccessory {
         const r = await this.lite.status();
         s.code = r.state; s.error = r.error; s.exhaust = r.exhaust; s.temp = r.room;
         if (r.target !== null) s.target = r.target;
+        if (this.cfg.debug) this.log.info(`poll: state=${r.state} room=${r.room} target=${r.target} exhaust=${r.exhaust} raw=${String(r.raw).slice(0, 120)}`);
       } else {
         const r = await this.dev.status();
         const v = (id, d) => (r[id] ? r[id].value : d);

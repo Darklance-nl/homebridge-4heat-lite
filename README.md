@@ -96,6 +96,7 @@ docker restart homebridge
 | `pollInterval` | `60` | Seconds between polls, minimum 30 |
 | `minTemp` / `maxTemp` | `10` / `30` | Target temperature range |
 | `exhaustSensor` | `true` | Expose exhaust temperature as a sensor |
+| `debug` | `false` | Log every poll (state, temperatures and the raw status block) at info level |
 
 **Run it as a child bridge** (`_bridge`, as above). HomeKit allows at most 150 accessories per bridge, and the module is slow, so it should not share a bridge with other plugins.
 
