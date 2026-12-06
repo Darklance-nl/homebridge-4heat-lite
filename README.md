@@ -136,7 +136,24 @@ Environment: `FOURHEAT_HOST`, `FOURHEAT_PORT`, `WEB_PORT`, `PROTO` (`lite`|`sel`
 
 ## Safety
 
-This software starts and stops a combustion appliance. It is provided as is, without warranty. Do not use it for unattended starts unless your stove, installation and local rules allow that, and keep the stove's own safety systems intact. Test with the stove in view.
+> **Continue only if you know what you are doing. The maintainers are not responsible for any damage.**
+
+This software starts and stops a **combustion appliance**. It is experimental, based on a reverse-engineered protocol, and provided as is, without warranty of any kind (see [LICENSE](LICENSE)). You use it entirely at your own risk: the maintainers and contributors accept no liability for fire, carbon monoxide, property damage, injury, a damaged stove or module, or voided warranties or insurance.
+
+Before you use it:
+
+- **Check that remote start is allowed.** Some stoves, installers, insurers and local regulations do not allow unattended or remote ignition. Read your stove's manual and follow it.
+- **Never rely on this plugin for safety.** It only sends the same commands as the official app. Keep the stove's own safety systems, thermostats, pressure switches and door switches intact, and never bypass or reconfigure them.
+- **Have working smoke and carbon monoxide detectors** near the stove and in the sleeping areas, and keep the chimney, flue and ash pan maintained as the manufacturer requires.
+- **Test with the stove in view.** Try power on, power off and a target change while you are standing next to it, and check that the display on the stove agrees with what HomeKit shows.
+- **Be careful with automations.** In HomeKit, anyone with access to your home, Siri on any device, and every automation can start the stove. Avoid automations that start it when nobody is home or when you are asleep, and think about what happens when the stove has no pellets, the hopper is empty, the door is open or the room is not ventilated.
+- **Treat the status as informational.** The state shown in HomeKit can lag up to a minute behind the stove (poll interval) and can be wrong if the module does not answer. A "fault" status in HomeKit only means the plugin saw an error code or could not reach the module.
+- **Errors need you.** If the stove blocks or reports an error, go to the stove and fix the cause. This plugin does not reset or unblock the stove.
+- **Don't poke the module.** It is fragile. Don't poll it faster than every 30 seconds, don't run the CLI while Homebridge is running, and never send unknown commands. Some commands can lock up the module; the older 4HEAT module can be bricked by `["CF7","0"]`, which this project never sends.
+- **Other stoves may behave differently.** The plugin is only tested on a Dielle Borea Hybrid with a 4HEAT Lite module. Registers and command meanings differ between stoves, so a command that works on one can do something unexpected on another.
+- **Not affiliated.** This project is not affiliated with or endorsed by TiEmme elettronica, Dielle or any stove manufacturer. Product names are used only to describe compatibility.
+
+If you are not comfortable with any of the above, don't use the on/off control, or use the plugin read-only (the status and temperatures are safe to read).
 
 ## Development
 
