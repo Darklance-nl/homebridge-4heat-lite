@@ -26,6 +26,18 @@ class FourHeatPlatform {
 
   configureAccessory(acc) { this.accessories.push(acc); }
 
+  // Losse accessoires voor sensoren: Woning toont die altijd als eigen tegel, extra services aan een bestaand accessoire vaak niet.
+  getAccessory(key, name) {
+    const uuid = this.api.hap.uuid.generate(`4heat-${this.config.host}-${key}`);
+    let a = this.accessories.find((x) => x.UUID === uuid);
+    if (!a) {
+      a = new this.api.platformAccessory(name, uuid);
+      this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [a]);
+      this.accessories.push(a);
+    }
+    return a;
+  }
+
   setup() {
     const { hap } = this.api;
     const c = this.config;
@@ -93,8 +105,22 @@ class FourHeatAccessory {
       || th.addOptionalCharacteristic(Characteristic.StatusFault);
     th.getCharacteristic(Characteristic.StatusFault).onGet(() => (this.faulted() ? 1 : 0));
 
+    // Oude versies hingen de sensoren als extra service aan dit accessoire: opruimen.
+    for (const old of [...(acc.services || [])]) {
+      if (['exhaust', 'fault', 'pellets'].includes(old.subtype) || old.displayName === 'Rookgas') acc.removeService(old);
+    }
+    const sensorAcc = (key, name) => {
+      const a = platform.getAccessory(key, name);
+      a.getService(Service.AccessoryInformation)
+        .setCharacteristic(Characteristic.Manufacturer, 'Tiemme')
+        .setCharacteristic(Characteristic.Model, '4Heat Lite')
+        .setCharacteristic(Characteristic.SerialNumber, `${c.host}-${key}`);
+      return a;
+    };
+
     if (this.cfg.exhaust) {
-      this.ex = acc.getService('Rookgas') || acc.addService(Service.TemperatureSensor, 'Rookgas', 'exhaust');
+      const a = sensorAcc('exhaust', 'Rookgas');
+      this.ex = a.getService(Service.TemperatureSensor) || a.addService(Service.TemperatureSensor, 'Rookgas');
       this.ex.getCharacteristic(Characteristic.CurrentTemperature)
         .setProps({ minValue: -20, maxValue: 500 })
         .onGet(() => this.fresh(this.state.exhaust));
@@ -102,8 +128,9 @@ class FourHeatAccessory {
 
     if (this.cfg.faultSensors) {
       // Contact 'niet gesloten' = alarm: dan geeft Woning een melding en kun je er automations op zetten.
-      const mkSensor = (name, subtype, fn) => {
-        const sv = acc.getService(name) || acc.addService(Service.ContactSensor, name, subtype);
+      const mkSensor = (name, key, fn) => {
+        const a = sensorAcc(key, name);
+        const sv = a.getService(Service.ContactSensor) || a.addService(Service.ContactSensor, name);
         sv.getCharacteristic(Characteristic.ContactSensorState).onGet(() => { this.fresh(0); return fn() ? 1 : 0; });
         return sv;
       };
