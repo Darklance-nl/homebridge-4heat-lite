@@ -14,6 +14,9 @@
       "targetRegister": { "title": "Register doeltemperatuur", "type": "string", "default": "20180" },
       "minTemp": { "title": "Min. doeltemperatuur", "type": "integer", "default": 10 },
       "maxTemp": { "title": "Max. doeltemperatuur", "type": "integer", "default": 30 },
+      "faultSensors": { "title": "Storingssensoren (Kachel storing / Pellets op)", "type": "boolean", "default": true },
+      "pelletErrors": { "title": "Foutcodes die 'pellets op' betekenen", "type": "array", "items": { "type": "integer" }, "default": [3] },
+      "blockStartOnFault": { "title": "Aanzetten weigeren bij storing", "type": "boolean", "default": true },
       "debug": { "title": "Debug: log elke poll", "type": "boolean", "default": false },
       "exhaustSensor": { "title": "Rookgastemperatuur als sensor", "type": "boolean", "default": true }
     }

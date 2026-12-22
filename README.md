@@ -51,6 +51,11 @@ Not implemented: power level (1-6) control, schedules.
 
 - **Thermostat**: off/heat, current room temperature, target temperature (10-30 °C in 0.5 steps by default), fault status
 - **Temperature sensor**: exhaust gas temperature (optional)
+- **Contact sensors "Kachel storing" and "Pellets op"**: open (alarm) when the stove reports an error or is blocked, and for the error codes in `pelletErrors` (default `3`, "Er03", which usually means the pellets ran out). Use them for push notifications and automations in the Home app.
+
+The stove's error is also written to the Homebridge log, e.g. `Storing van de kachel: Er03 (...), mogelijk pellets op`.
+
+**Starting is refused while the stove is blocked.** When you switch the thermostat to heat while the stove reports an error or a blocked state, the plugin does not send the start command: Home shows the accessory as "not allowed in the current state" and the log explains why. Fix the cause on the stove (refill pellets, clean the burn pot) and unblock it there; this plugin never resets a block. Turning the stove off is always possible. Disable with `blockStartOnFault: false`.
 
 ## Installation
 
@@ -96,6 +101,9 @@ docker restart homebridge
 | `pollInterval` | `60` | Seconds between polls, minimum 30 |
 | `minTemp` / `maxTemp` | `10` / `30` | Target temperature range |
 | `exhaustSensor` | `true` | Expose exhaust temperature as a sensor |
+| `faultSensors` | `true` | Expose the "Kachel storing" and "Pellets op" contact sensors |
+| `pelletErrors` | `[3]` | Error codes that mean "out of pellets" |
+| `blockStartOnFault` | `true` | Refuse the start command while the stove reports an error or block |
 | `debug` | `false` | Log every poll (state, temperatures and the raw status block) at info level |
 
 **Run it as a child bridge** (`_bridge`, as above). HomeKit allows at most 150 accessories per bridge, and the module is slow, so it should not share a bridge with other plugins.

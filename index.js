@@ -1,6 +1,6 @@
 'use strict';
 const { FourHeat, STATE_NAMES, OFF_STATES: SEL_OFF, HEATING_STATES: SEL_HEAT, BLOCK_STATES } = require('./fourheat');
-const { Lite, STATES: LITE_NAMES } = require('./lite');
+const { Lite, STATES: LITE_NAMES, ERRORS: LITE_ERRORS } = require('./lite');
 
 // Lite (2WC): statuscodes volgens docs van pafernanr/homeassistant-4heatlite
 const LITE_OFF = new Set([0, 7]);
@@ -56,6 +56,9 @@ class FourHeatAccessory {
       min: c.minTemp ?? (c.protocol === 'sel' ? 30 : 10),
       max: c.maxTemp ?? (c.protocol === 'sel' ? 80 : 30),
       exhaust: c.exhaustSensor !== false,
+      faultSensors: c.faultSensors !== false,
+      blockStart: c.blockStartOnFault !== false,
+      pelletErrors: Array.isArray(c.pelletErrors) ? c.pelletErrors.map(Number) : [3],
     };
     this.dev = new FourHeat({ host: c.host, port: c.port || 80, log: this.log });
     this.lite = this.cfg.protocol === 'lite' ? new Lite(this.dev) : null;
@@ -97,6 +100,17 @@ class FourHeatAccessory {
         .onGet(() => this.fresh(this.state.exhaust));
     }
 
+    if (this.cfg.faultSensors) {
+      // Contact 'niet gesloten' = alarm: dan geeft Woning een melding en kun je er automations op zetten.
+      const mkSensor = (name, subtype, fn) => {
+        const sv = acc.getService(name) || acc.addService(Service.ContactSensor, name, subtype);
+        sv.getCharacteristic(Characteristic.ContactSensorState).onGet(() => { this.fresh(0); return fn() ? 1 : 0; });
+        return sv;
+      };
+      this.faultSvc = mkSensor('Kachel storing', 'fault', () => this.stoveFault());
+      this.pelletSvc = mkSensor('Pellets op', 'pellets', () => this.pelletsEmpty());
+    }
+
     this.failures = 0;
     this.loop();
     this.api.on('shutdown', () => clearTimeout(this.timer));
@@ -107,6 +121,15 @@ class FourHeatAccessory {
     await this.poll();
     const factor = Math.min(2 ** this.failures, 10);
     this.timer = setTimeout(() => this.loop(), this.cfg.pollInterval * factor);
+  }
+
+  stoveFault() { return this.state.ok && (BLOCK_STATES.has(this.state.code) || this.state.error > 0); }
+  pelletsEmpty() { return this.state.ok && this.cfg.pelletErrors.includes(this.state.error); }
+  errorText(code) {
+    const name = `Er${String(code).padStart(2, '0')}`;
+    const txt = LITE_ERRORS[code] ? ` (${LITE_ERRORS[code]})` : '';
+    const hint = this.cfg.pelletErrors.includes(code) ? ', mogelijk pellets op' : '';
+    return `${name}${txt}${hint}`;
   }
 
   clamp(v) { return Math.min(this.cfg.max, Math.max(this.cfg.min, v)); }
@@ -160,10 +183,27 @@ class FourHeatAccessory {
     th.updateCharacteristic(C.TargetHeatingCoolingState, this.OFF.has(s.code) ? 0 : 1);
     th.updateCharacteristic(C.CurrentHeatingCoolingState, this.HEAT.has(s.code) ? 1 : 0);
     th.updateCharacteristic(C.StatusFault, this.faulted() ? 1 : 0);
+    if (s.error !== (s.lastError ?? 0)) {
+      if (s.error > 0) this.log.warn(`Storing van de kachel: ${this.errorText(s.error)}`);
+      else this.log.info('Storing van de kachel is weg.');
+      s.lastError = s.error;
+    }
+    if (this.faultSvc) {
+      this.faultSvc.updateCharacteristic(C.ContactSensorState, this.stoveFault() ? 1 : 0);
+      this.pelletSvc.updateCharacteristic(C.ContactSensorState, this.pelletsEmpty() ? 1 : 0);
+    }
     if (this.ex) this.ex.updateCharacteristic(C.CurrentTemperature, s.exhaust);
   }
 
   async setPower(on) {
+    if (on && this.cfg.blockStart) {
+      await this.poll(); // verse status: een melding van een minuut geleden kan verouderd zijn
+      if (this.stoveFault()) {
+        this.log.warn(`Aanzetten geweigerd: kachel meldt storing ${this.errorText(this.state.error)} (status ${this.NAMES[this.state.code] || this.state.code}). Los de oorzaak op en ontgrendel de kachel zelf.`);
+        setTimeout(() => this.push(), 1000);
+        throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus?.NOT_ALLOWED_IN_CURRENT_STATE ?? -70412);
+      }
+    }
     this.log.info(`Kachel ${on ? 'aan' : 'uit'}`);
     try {
       const d = this.lite || this.dev;

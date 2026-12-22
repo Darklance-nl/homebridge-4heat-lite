@@ -4,7 +4,7 @@
 const STATES = { 0: 'Uit', 1: 'Check-up', 2: 'Ontsteking', 3: 'Ontsteking', 4: 'Ontsteking', 5: 'Aan', 6: 'Modulatie',
   7: 'Uitdoven', 8: 'Veiligheid', 9: 'Geblokkeerd', 10: 'Herstart ontsteking', 11: 'Standby', 13: 'Aan (M)',
   30: 'Ontsteking', 31: 'Ontsteking', 32: 'Ontsteking', 33: 'Ontsteking', 34: 'Ontsteking' };
-const ERRORS = { 0: 'Geen', 1: 'Veiligheidsthermostaat HV1', 2: 'Drukschakelaar HV2', 3: 'Rookgas temp. dalend',
+const ERRORS = { 0: 'Geen', 1: 'Veiligheidsthermostaat HV1', 2: 'Drukschakelaar HV2', 3: 'Rookgastemperatuur daalt, vaak pellets op',
   4: 'Water te warm', 5: 'Rookgas te warm', 7: 'Encoder: geen signaal', 8: 'Encoder: regeling mislukt',
   9: 'Keteldruk laag', 10: 'Keteldruk hoog', 11: 'Klok reset (stroomuitval)', 12: 'Ontsteking mislukt',
   13: 'Ontsteking mislukt', 14: 'Ontsteking mislukt', 15: 'Spanning ontbreekt', 16: 'Ontsteking mislukt',
