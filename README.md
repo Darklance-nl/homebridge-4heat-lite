@@ -104,13 +104,14 @@ docker restart homebridge
 | `faultSensors` | `true` | Expose the "Kachel storing" and "Pellets op" contact sensors |
 | `pelletErrors` | `[3]` | Error codes that mean "out of pellets" |
 | `blockStartOnFault` | `true` | Refuse the start command while the stove reports an error or block |
+| `staleAfterMinutes` | `0` | Show "No Response" in HomeKit after this many minutes without an answer from the module (`0` = never, keep showing the last value) |
 | `debug` | `false` | Log every poll (state, temperatures and the raw status block) at info level |
 
 **Run it as a child bridge** (`_bridge`, as above). HomeKit allows at most 150 accessories per bridge, and the module is slow, so it should not share a bridge with other plugins.
 
 ## Quirks of the module
 
-- If the module stops accepting connections (`ECONNREFUSED`), the plugin backs off (up to 10x the poll interval) and shows "No Response" in HomeKit after a few minutes instead of a stale value. The module usually recovers by itself; power-cycling the stove (when it is off and cooled down) always does.
+- If the module stops accepting connections (`ECONNREFUSED`), the plugin backs off (up to 4x the poll interval) and keeps showing the last known value (set `staleAfterMinutes` to show "No Response" after that many minutes instead). The module usually recovers by itself; power-cycling the stove (when it is off and cooled down) always does.
 - It rejects requests that come too close together (`["ERR","1","4"]`) and sometimes answers `["ERR","1","5"]` when busy. The plugin waits between requests and retries.
 - Do **not** run the CLI/web app while Homebridge is running: concurrent clients make the module refuse both.
 - JSON must be compact. Spaces make the module answer `["ERR","1","1"]`.

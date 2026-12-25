@@ -68,6 +68,7 @@ class FourHeatAccessory {
       min: c.minTemp ?? (c.protocol === 'sel' ? 30 : 10),
       max: c.maxTemp ?? (c.protocol === 'sel' ? 80 : 30),
       exhaust: c.exhaustSensor !== false,
+      staleMinutes: Number(c.staleAfterMinutes) || 0, // 0 = nooit 'Geen reactie' tonen, altijd laatste waarde
       faultSensors: c.faultSensors !== false,
       blockStart: c.blockStartOnFault !== false,
       pelletErrors: Array.isArray(c.pelletErrors) ? c.pelletErrors.map(Number) : [3],
@@ -146,7 +147,7 @@ class FourHeatAccessory {
   // Poll-lus met backoff: als de module niet reageert, wacht langer (max 10x) zodat hij kan herstellen.
   async loop() {
     await this.poll();
-    const factor = Math.min(2 ** this.failures, 10);
+    const factor = Math.min(2 ** this.failures, 4);
     this.timer = setTimeout(() => this.loop(), this.cfg.pollInterval * factor);
   }
 
@@ -162,7 +163,8 @@ class FourHeatAccessory {
   clamp(v) { return Math.min(this.cfg.max, Math.max(this.cfg.min, v)); }
   faulted() { return BLOCK_STATES.has(this.state.code) || this.state.error > 0 || !this.state.ok; }
   fresh(v) {
-    const stale = this.state.lastOk && Date.now() - this.state.lastOk > Math.max(5 * 60 * 1000, 3 * this.cfg.pollInterval);
+    const m = this.cfg.staleMinutes;
+    const stale = m > 0 && this.state.lastOk && Date.now() - this.state.lastOk > Math.max(m * 60 * 1000, 3 * this.cfg.pollInterval);
     if (stale || (!this.state.ok && !this.state.seen)) { // toon 'Geen reactie' i.p.v. een oude waarde
       throw new this.api.hap.HapStatusError(-70402); // SERVICE_COMMUNICATION_FAILURE
     }
