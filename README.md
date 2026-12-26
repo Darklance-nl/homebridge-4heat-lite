@@ -38,12 +38,7 @@ Verified on a Dielle Borea Hybrid with a 4HEAT Lite module:
 | Power on | works |
 | Power off | works |
 | Set target temperature | works (register `120069`) |
-
-Implemented from the community documentation, **not yet verified** on hardware:
-
-| Feature | Status |
-| --- | --- |
-| Exhaust temperature sensor | reads `0` while the stove is off; unverified while burning |
+| Exhaust temperature sensor | reads register `12ffff` (whole °C) when status byte 4 is `0` |
 
 Not implemented: power level (1-6) control, schedules.
 
@@ -140,6 +135,7 @@ Environment: `FOURHEAT_HOST`, `FOURHEAT_PORT`, `WEB_PORT`, `PROTO` (`lite`|`sel`
 
 - Plain JSON arrays over a TCP socket to port 80, no HTTP.
 - Status: `["2WC","1","0310"]` returns 19 bytes: header `0x10`, error, flag, ?, exhaust °C, state, ..., room temperature at bytes 10-11 (0.1 °C).
+- Exhaust temperature: byte 4 stays `0` on some stoves; register `12ffff` (bytes 3-4, whole °C) is used instead.
 - Read a stored register: `["2WC","1","03<register>"]`.
 - Power: `["2WC","1","0504000000"]` (on), `["2WC","1","0505000000"]` (off).
 - Target: `["2WC","1","05<register><value><min><max>0001000100"]`, values in 0.1 °C as 16-bit hex.

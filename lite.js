@@ -31,8 +31,14 @@ function decode0310(h) {
   return { error: byte(h, 1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
 }
 
+// Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...
+function findExhaust(recs) {
+  const h = recs.find((x) => x.length >= 10 && x.startsWith('12ffff'));
+  return h ? u16(h, 3) : null;
+}
+
 class Lite {
-  constructor(dev) { this.dev = dev; this.lastTarget = null; this.targetAt = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
+  constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
   // ERR 1 5 = bezet (kort wachten); ERR 1 4 = leesverzoeken tijdelijk geweigerd (langer wachten).
   async ask(hex, tries = 4) {
     let raw = '';
@@ -64,7 +70,18 @@ class Lite {
         if (h) { target = u16(h, 3) / 10; this.lastTarget = target; this.targetAt = Date.now(); }
       } catch (_) { /* optioneel */ }
     }
-    return { ...d, target, setpoints, raw, rawTarget };
+    const exhaust = await this.exhaust(d.exhaust);
+    return { ...d, exhaust, target, setpoints, raw, rawTarget };
+  }
+  // Op sommige kachels blijft byte 4 van het statusblok altijd 0; dan staat de waarde in 12ffff.
+  // Mislukt het lezen, dan hooguit 5 min de vorige waarde, daarna null (onbekend) in plaats van een valse 0.
+  async exhaust(fromStatus) {
+    if (fromStatus > 0 || !this.readExhaust) return fromStatus;
+    try {
+      const v = findExhaust(recordsOf(await this.ask('0312ffff', 2)));
+      if (v !== null) { this.lastExhaust = v; this.exhaustAt = Date.now(); return v; }
+    } catch (_) { /* optioneel */ }
+    return Date.now() - this.exhaustAt < 5 * 60 * 1000 ? this.lastExhaust : null;
   }
   powerOn() { return this.dev.send(q('0504000000')); }
   powerOff() { return this.dev.send(q('0505000000')); }
@@ -73,4 +90,4 @@ class Lite {
     return this.dev.send(q(`05${this.targetReg}${w(c)}${w(min)}${w(max)}0001000100`));
   }
 }
-module.exports = { recordsOf, findSetpoints, Lite, decode0310, hexOf, STATES, ERRORS };
+module.exports = { recordsOf, findSetpoints, findExhaust, Lite, decode0310, hexOf, STATES, ERRORS };
