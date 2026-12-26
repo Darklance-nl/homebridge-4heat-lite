@@ -74,7 +74,7 @@ class FourHeatAccessory {
       pelletErrors: Array.isArray(c.pelletErrors) ? c.pelletErrors.map(Number) : [3],
     };
     this.dev = new FourHeat({ host: c.host, port: c.port || 80, log: this.log });
-    this.lite = this.cfg.protocol === 'lite' ? new Lite(this.dev) : null;
+    this.lite = this.cfg.protocol === 'lite' ? new Lite(this.dev, { exhaust: this.cfg.exhaust }) : null;
     this.OFF = this.lite ? LITE_OFF : SEL_OFF;
     this.HEAT = this.lite ? LITE_HEAT : SEL_HEAT;
     this.NAMES = this.lite ? LITE_NAMES : STATE_NAMES;
@@ -124,7 +124,10 @@ class FourHeatAccessory {
       this.ex = a.getService(Service.TemperatureSensor) || a.addService(Service.TemperatureSensor, 'Rookgas');
       this.ex.getCharacteristic(Characteristic.CurrentTemperature)
         .setProps({ minValue: -20, maxValue: 500 })
-        .onGet(() => this.fresh(this.state.exhaust));
+        .onGet(() => {
+          if (this.state.exhaust === null) throw new this.api.hap.HapStatusError(-70402); // onbekend, geen valse 0
+          return this.fresh(this.state.exhaust);
+        });
     }
 
     if (this.cfg.faultSensors) {
@@ -221,7 +224,7 @@ class FourHeatAccessory {
       this.faultSvc.updateCharacteristic(C.ContactSensorState, this.stoveFault() ? 1 : 0);
       this.pelletSvc.updateCharacteristic(C.ContactSensorState, this.pelletsEmpty() ? 1 : 0);
     }
-    if (this.ex) this.ex.updateCharacteristic(C.CurrentTemperature, s.exhaust);
+    if (this.ex && s.exhaust !== null) this.ex.updateCharacteristic(C.CurrentTemperature, s.exhaust);
   }
 
   async setPower(on) {
