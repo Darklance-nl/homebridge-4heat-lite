@@ -28,7 +28,8 @@ const u16 = (h, i) => parseInt(h.substr(i * 2, 4), 16);
 
 function decode0310(h) {
   if (!h || h.length < 38 || byte(h, 0) !== 0x10) return null;
-  return { error: byte(h, 1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
+  // Bij een blokkade staat de code van het display in byte 6 (E03 -> 03), terwijl byte 1 dan 0x20 is.
+  return { error: byte(h, 6) || byte(h, 1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
 }
 
 // Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...

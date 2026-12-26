@@ -134,7 +134,8 @@ Environment: `FOURHEAT_HOST`, `FOURHEAT_PORT`, `WEB_PORT`, `PROTO` (`lite`|`sel`
 ## Protocol notes (4HEAT Lite, "2WC")
 
 - Plain JSON arrays over a TCP socket to port 80, no HTTP.
-- Status: `["2WC","1","0310"]` returns 19 bytes: header `0x10`, error, flag, ?, exhaust °C, state, ..., room temperature at bytes 10-11 (0.1 °C).
+- Status: `["2WC","1","0310"]` returns 19 bytes: header `0x10`, error, flag, ?, exhaust °C, state, error code on the display, ..., room temperature at bytes 10-11 (0.1 °C).
+- Error: seen with E03 on the display: byte 1 was `0x20` and byte 6 was `3`. The plugin uses byte 6, or byte 1 when byte 6 is `0`.
 - Exhaust temperature: byte 4 stays `0` on some stoves; register `12ffff` (bytes 3-4, whole °C) is used instead.
 - Read a stored register: `["2WC","1","03<register>"]`.
 - Power: `["2WC","1","0504000000"]` (on), `["2WC","1","0505000000"]` (off).
