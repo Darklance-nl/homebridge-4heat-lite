@@ -5,6 +5,9 @@ assert.deepEqual(findSetpoints(r),[{reg:'120069',value:20.5}]);
 const st='["2WC","1","1000010000000007004200c600000000028801"]';
 const d=decode0310(recordsOf(st)[0]);assert.equal(d.room,19.8);assert.equal(d.state,0);assert.equal(d.exhaust,0);
 assert.deepEqual(recordsOf('["2WC","1",""]'),[]);assert.deepEqual(recordsOf('["ERR","1","4"]'),[]);
+// echt antwoord bij E03 op het display: byte 1 = 0x20, byte 6 = 3
+const e03=decode0310('1020010000090306114800c100000000018801');assert.equal(e03.error,3);assert.equal(e03.state,9);assert.equal(e03.room,19.3);
+assert.equal(decode0310('1001010000010000000000c600000000018801').error,1,'zonder byte 6 telt byte 1');
 // echte antwoorden van een brandende kachel: byte 4 is 0, register 12ffff geeft 250 °C
 const run='["2WC","1","1000010000050006100100c8000a0000018801"]',ex='["2WC","1","12ffff00fa000000000100000000000000"]';
 const tg='["2WC","1","12006900ce006401900001000100000000"]';
