@@ -1,28 +1,28 @@
 'use strict';
-// 4HEAT Lite "2WC" protocol (bron: pafernanr/homeassistant-4heatlite, docs/SENSORS.md).
-// Compact JSON zonder spaties, anders antwoordt de module met ["ERR","1","1"].
-const STATES = { 0: 'Uit', 1: 'Check-up', 2: 'Ontsteking', 3: 'Ontsteking', 4: 'Ontsteking', 5: 'Aan', 6: 'Modulatie',
-  7: 'Uitdoven', 8: 'Veiligheid', 9: 'Geblokkeerd', 10: 'Herstart ontsteking', 11: 'Standby', 13: 'Aan (M)',
-  30: 'Ontsteking', 31: 'Ontsteking', 32: 'Ontsteking', 33: 'Ontsteking', 34: 'Ontsteking' };
-const ERRORS = { 0: 'Geen', 1: 'Veiligheidsthermostaat HV1', 2: 'Drukschakelaar HV2', 3: 'Rookgastemperatuur daalt, vaak pellets op',
-  4: 'Water te warm', 5: 'Rookgas te warm', 7: 'Encoder: geen signaal', 8: 'Encoder: regeling mislukt',
-  9: 'Keteldruk laag', 10: 'Keteldruk hoog', 11: 'Klok reset (stroomuitval)', 12: 'Ontsteking mislukt',
-  13: 'Ontsteking mislukt', 14: 'Ontsteking mislukt', 15: 'Spanning ontbreekt', 16: 'Ontsteking mislukt',
-  17: 'Ontsteking mislukt', 18: 'Spanning ontbreekt', 44: 'Deurfout' };
+// 4HEAT Lite "2WC" protocol (source: pafernanr/homeassistant-4heatlite, docs/SENSORS.md).
+// Compact JSON without spaces, otherwise the module answers with ["ERR","1","1"].
+const STATES = { 0: 'Off', 1: 'Check-up', 2: 'Ignition', 3: 'Stabilisation', 4: 'Ignition retry', 5: 'On', 6: 'Modulation',
+  7: 'Extinguishing', 8: 'Safety', 9: 'Blocked', 10: 'Ignition recovery', 11: 'Standby', 13: 'On (M)',
+  30: 'Ignition', 31: 'Ignition', 32: 'Ignition', 33: 'Ignition', 34: 'Ignition' };
+const ERRORS = { 0: 'None', 1: 'Safety thermostat HV1', 2: 'Pressure switch HV2', 3: 'Exhaust temperature dropping, often out of pellets',
+  4: 'Water too hot', 5: 'Exhaust too hot', 7: 'Encoder: no signal', 8: 'Encoder: regulation failed',
+  9: 'Boiler pressure low', 10: 'Boiler pressure high', 11: 'Clock reset (power cut)', 12: 'Ignition failed',
+  13: 'Ignition failed', 14: 'Ignition failed', 15: 'Power supply lost', 16: 'Ignition failed',
+  17: 'Ignition failed', 18: 'Power supply lost', 44: 'Door error' };
 
 const q = (hex) => `["2WC","1","${hex}"]`;
-// Antwoord kan 1 record zijn, of een hele cache: ["2WC","1","rec1","rec2",...]
+// A reply can be one record or a whole cache: ["2WC","1","rec1","rec2",...]
 const recordsOf = (resp) => {
   const m = /^\s*\[\s*"2WC"\s*,\s*"1"\s*((?:,\s*"[0-9a-fA-F]*"\s*)*)\]/.exec(resp || '');
   if (!m) return [];
   return [...m[1].matchAll(/"([0-9a-fA-F]*)"/g)].map((x) => x[1].toLowerCase()).filter(Boolean);
 };
-// Antwoord op ["2WL","0"]: alle records in een keer, ["2WL","<aantal>","rec1","rec2",...]. Afgekapt of ongeldig: null.
+// Reply to ["2WL","0"]: all records at once, ["2WL","<count>","rec1","rec2",...]. Truncated or invalid: null.
 const allRecordsOf = (resp) => {
   const m = /^\s*\["2WL","\d+"((?:,"[0-9a-fA-F]*")+)\]\s*$/.exec(resp || '');
   return m ? [...m[1].matchAll(/"([0-9a-fA-F]*)"/g)].map((x) => x[1].toLowerCase()).filter(Boolean) : null;
 };
-// Setpoint-record: <reg 3 bytes><waarde 2><min 0x0064 2><max 0x0190 2>...
+// Setpoint record: <reg 3 bytes><value 2><min 0x0064 2><max 0x0190 2>...
 function findSetpoints(recs) {
   return recs.filter((h) => h.length >= 18 && h.startsWith('12') && h.substr(10, 4) === '0064' && h.substr(14, 4) === '0190')
     .map((h) => ({ reg: h.slice(0, 6), value: u16(h, 3) / 10 }));
@@ -33,15 +33,15 @@ const u16 = (h, i) => parseInt(h.substr(i * 2, 4), 16);
 
 function decode0310(h) {
   if (!h || h.length < 38 || byte(h, 0) !== 0x10) return null;
-  // De foutcode van het display staat in byte 6 (E03 -> 03). Byte 1 is een vlag en geen code: 0x20 bleef staan
-  // na een verholpen storing (vals 'Er32') en 0x01 verscheen tijdens een normale check-up (vals 'Er01').
-  // Alleen bij een blokkade (status 8/9) zonder code in byte 6 gebruiken we byte 1 nog.
+  // The error code on the display is byte 6 (E03 -> 03). Byte 1 is a flag, not a code: 0x20 stayed set
+  // after a fault was fixed (false 'Er32') and 0x01 appeared during a normal check-up (false 'Er01').
+  // Byte 1 is only used when the stove is blocked (state 8/9) without a code in byte 6.
   const b1 = byte(h, 1);
   const blocked = [8, 9].includes(byte(h, 5));
   return { error: byte(h, 6) || (blocked && b1 !== 0x20 ? b1 : 0), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
 }
 
-// Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...
+// Exhaust register 12ffff: <reg 3 bytes><value 2, whole °C>...
 function findExhaust(recs) {
   const h = recs.find((x) => x.length >= 10 && x.startsWith('12ffff'));
   return h ? u16(h, 3) : null;
@@ -49,7 +49,7 @@ function findExhaust(recs) {
 
 class Lite {
   constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.bulk = true; this.bulkMisses = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
-  // ERR 1 5 = bezet (kort wachten); ERR 1 4 = leesverzoeken tijdelijk geweigerd (langer wachten).
+  // ERR 1 5 = busy (short wait); ERR 1 4 = reads temporarily refused (longer wait).
   ask(hex, tries = 4) { return this.request(q(hex), tries); }
   async request(message, tries) {
     let raw = '';
@@ -63,26 +63,26 @@ class Lite {
   }
   ingest(raw) { const s = findSetpoints(recordsOf(raw)); if (s.length) { this.lastTarget = s[0].value; this.targetAt = Date.now(); } }
   static detect(resp) { return /"2WC"/.test(resp); }
-  // Alleen het statusblok: snel genoeg voor de controle vlak voor het aanzetten.
+  // Status block only: fast enough for the check right before power on.
   async quickStatus() {
     for (let i = 0; i < 2; i++) {
       const d = decode0310(recordsOf(await this.ask('0310', 2)).find((h) => h.length === 38 && h.startsWith('10')));
       if (d) return d;
     }
-    throw new Error('Geen statusblok in antwoord');
+    throw new Error('No status block in reply');
   }
-  // Opdracht versturen. ["ERR",...] betekent geweigerd: opnieuw proberen, daarna een echte fout in plaats van stil falen.
+  // Send a command. ["ERR",...] means refused: retry, then raise a real error instead of failing silently.
   async command(hex) {
     const raw = await this.ask(hex, 2);
-    if (/^\s*\["ERR"/.test(raw)) throw new Error(`module weigert de opdracht: ${raw.trim().slice(0, 60)}`);
+    if (/^\s*\["ERR"/.test(raw)) throw new Error(`module refused the command: ${raw.trim().slice(0, 60)}`);
     return raw;
   }
-  // Bij voorkeur alles met een verzoek; kan de module dat niet, dan de losse registers.
+  // Preferably everything with one request; if the module cannot do that, the separate registers.
   async status() {
     if (this.bulk) {
       const s = await this.statusAll();
       if (s) { this.bulkMisses = 0; return s; }
-      if (++this.bulkMisses >= 3) this.bulk = false; // tot de volgende herstart
+      if (++this.bulkMisses >= 3) this.bulk = false; // until the next restart
     }
     return this.statusSeparate();
   }
@@ -103,33 +103,33 @@ class Lite {
   }
   async statusSeparate() {
     let raw, recs, d, setpoints = [];
-    for (let i = 0; i < 3 && !d; i++) { // soms komt een cache-dump i.p.v. het statusblok
+    for (let i = 0; i < 3 && !d; i++) { // sometimes a cache dump arrives instead of the status block
       raw = await this.ask('0310');
       recs = recordsOf(raw);
       setpoints = setpoints.concat(findSetpoints(recs));
       d = decode0310(recs.find((h) => h.length === 38 && h.startsWith('10')));
     }
-    if (!d) throw new Error(`Geen statusblok in antwoord: ${String(raw).slice(0, 120)}`);
+    if (!d) throw new Error(`No status block in reply: ${String(raw).slice(0, 120)}`);
     if (setpoints.length) this.lastTarget = setpoints[0].value;
     let target = this.lastTarget, rawTarget = null;
-    if (target === null || Date.now() - this.targetAt > 10 * 60 * 1000) { // doeltemperatuur: hooguit elke 10 min lezen
+    if (target === null || Date.now() - this.targetAt > 10 * 60 * 1000) { // target temperature: read at most every 10 min
       try {
         rawTarget = await this.ask(`03${this.targetReg}`, 3);
         const h = recordsOf(rawTarget).find((x) => x.startsWith(this.targetReg));
         if (h) { target = u16(h, 3) / 10; this.lastTarget = target; this.targetAt = Date.now(); }
-      } catch (_) { /* optioneel */ }
+      } catch (_) { /* optional */ }
     }
     const exhaust = await this.exhaust(d.exhaust);
     return { ...d, exhaust, target, setpoints, raw, rawTarget };
   }
-  // Op sommige kachels blijft byte 4 van het statusblok altijd 0; dan staat de waarde in 12ffff.
-  // Mislukt het lezen, dan hooguit 5 min de vorige waarde, daarna null (onbekend) in plaats van een valse 0.
+  // On some stoves byte 4 of the status block is always 0; the value is then in 12ffff.
+  // If reading fails: the previous value for at most 5 min, then null (unknown) instead of a false 0.
   async exhaust(fromStatus) {
     if (fromStatus > 0 || !this.readExhaust) return fromStatus;
     try {
       const v = findExhaust(recordsOf(await this.ask('0312ffff', 2)));
       if (v !== null) { this.lastExhaust = v; this.exhaustAt = Date.now(); return v; }
-    } catch (_) { /* optioneel */ }
+    } catch (_) { /* optional */ }
     return Date.now() - this.exhaustAt < 5 * 60 * 1000 ? this.lastExhaust : null;
   }
   powerOn() { return this.command('0504000000'); }
