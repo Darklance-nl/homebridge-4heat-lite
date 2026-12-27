@@ -1,6 +1,6 @@
 {
   "name": "homebridge-4heat-lite",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Homebridge plugin for the Tiemme 4HEAT Lite (and older 4HEAT) WiFi module on pellet stoves. Local control over TCP, no cloud.",
   "main": "index.js",
   "license": "MIT",
