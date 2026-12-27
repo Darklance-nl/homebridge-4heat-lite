@@ -123,7 +123,7 @@ class FourHeatAccessory {
       const a = sensorAcc('exhaust', 'Rookgas');
       this.ex = a.getService(Service.TemperatureSensor) || a.addService(Service.TemperatureSensor, 'Rookgas');
       this.ex.getCharacteristic(Characteristic.CurrentTemperature)
-        .setProps({ minValue: -20, maxValue: 500 })
+        .setProps({ minValue: -20, maxValue: 1000 })
         .onGet(() => {
           if (this.state.exhaust === null) throw new this.api.hap.HapStatusError(-70402); // onbekend, geen valse 0
           return this.fresh(this.state.exhaust);

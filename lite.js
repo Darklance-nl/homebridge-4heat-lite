@@ -28,10 +28,12 @@ const u16 = (h, i) => parseInt(h.substr(i * 2, 4), 16);
 
 function decode0310(h) {
   if (!h || h.length < 38 || byte(h, 0) !== 0x10) return null;
-  // Bij een blokkade staat de code van het display in byte 6 (E03 -> 03), terwijl byte 1 dan 0x20 is.
-  // 0x20 in byte 1 is dus een vlag en geen foutcode: hij blijft staan als de storing al weg is (gaf een vals 'Er32').
+  // De foutcode van het display staat in byte 6 (E03 -> 03). Byte 1 is een vlag en geen code: 0x20 bleef staan
+  // na een verholpen storing (vals 'Er32') en 0x01 verscheen tijdens een normale check-up (vals 'Er01').
+  // Alleen bij een blokkade (status 8/9) zonder code in byte 6 gebruiken we byte 1 nog.
   const b1 = byte(h, 1);
-  return { error: byte(h, 6) || (b1 === 0x20 ? 0 : b1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
+  const blocked = [8, 9].includes(byte(h, 5));
+  return { error: byte(h, 6) || (blocked && b1 !== 0x20 ? b1 : 0), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
 }
 
 // Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...

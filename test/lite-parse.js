@@ -7,7 +7,7 @@ const d=decode0310(recordsOf(st)[0]);assert.equal(d.room,19.8);assert.equal(d.st
 assert.deepEqual(recordsOf('["2WC","1",""]'),[]);assert.deepEqual(recordsOf('["ERR","1","4"]'),[]);
 // echt antwoord bij E03 op het display: byte 1 = 0x20, byte 6 = 3
 const e03=decode0310('1020010000090306114800c100000000018801');assert.equal(e03.error,3);assert.equal(e03.state,9);assert.equal(e03.room,19.3);
-assert.equal(decode0310('1001010000010000000000c600000000018801').error,1,'zonder byte 6 telt byte 1');
+assert.equal(decode0310('1001010000010000000000c600000000018801').error,0,'vlag 0x01 tijdens check-up is geen Er01');
 assert.equal(decode0310('1020010000000006114800c100000000018801').error,0,'vlag 0x20 zonder code is geen Er32');
 (async()=>{
   const n=(resp)=>{let i=0;const d={sent:0,send:async()=>{d.sent++;return resp[Math.min(i++,resp.length-1)];}};return d;};

@@ -56,10 +56,10 @@ The stove's error is also written to the Homebridge log, e.g. `Storing van de ka
 
 ### Homebridge UI / npm
 
-Not published to npm yet. Install from GitHub:
+Search for `homebridge-4heat-lite` under **Plugins** in the Homebridge UI, or install it from npm:
 
 ```bash
-sudo npm install -g github:Darklance-nl/homebridge-4heat-lite
+sudo npm install -g homebridge-4heat-lite
 ```
 
 ### Homebridge in Docker
@@ -135,7 +135,7 @@ Environment: `FOURHEAT_HOST`, `FOURHEAT_PORT`, `WEB_PORT`, `PROTO` (`lite`|`sel`
 
 - Plain JSON arrays over a TCP socket to port 80, no HTTP.
 - Status: `["2WC","1","0310"]` returns 19 bytes: header `0x10`, error, flag, ?, exhaust °C, state, error code on the display, ..., room temperature at bytes 10-11 (0.1 °C).
-- Error: seen with E03 on the display: byte 1 was `0x20` and byte 6 was `3`. The plugin uses byte 6, or byte 1 when byte 6 is `0`. `0x20` in byte 1 is ignored as a code, because it stays set after the error is gone.
+- Error: seen with E03 on the display: byte 1 was `0x20` and byte 6 was `3`. The plugin uses byte 6, and byte 1 only when the stove is blocked (state 8 or 9). Otherwise byte 1 is a flag: `0x20` stays set after the error is gone, and `0x01` was seen during a normal check-up.
 - Exhaust temperature: byte 4 stays `0` on some stoves; register `12ffff` (bytes 3-4, whole °C) is used instead.
 - Read a stored register: `["2WC","1","03<register>"]`.
 - Power: `["2WC","1","0504000000"]` (on), `["2WC","1","0505000000"]` (off).
