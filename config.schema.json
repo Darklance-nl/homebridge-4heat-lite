@@ -5,21 +5,21 @@
   "schema": {
     "type": "object",
     "properties": {
-      "name": { "title": "Naam", "type": "string", "default": "Pelletkachel" },
-      "host": { "title": "IP-adres", "type": "string", "default": "192.168.1.47", "required": true },
-      "port": { "title": "Poort", "type": "integer", "default": 80 },
-      "protocol": { "title": "Module", "type": "string", "default": "lite", "oneOf": [ { "title": "4HEAT Lite (2WC)", "enum": ["lite"] }, { "title": "Oudere 4HEAT (SEL/SEC)", "enum": ["sel"] } ] },
-      "pollInterval": { "title": "Poll-interval (sec, min 30)", "type": "integer", "default": 60 },
-      "temperatureRegister": { "title": "Register huidige temperatuur", "type": "string", "default": "30017", "description": "30017 = ketelwater, 30006 = kamertemperatuur (alleen sommige modellen)" },
-      "targetRegister": { "title": "Register doeltemperatuur", "type": "string", "default": "20180" },
-      "minTemp": { "title": "Min. doeltemperatuur", "type": "integer", "default": 10 },
-      "maxTemp": { "title": "Max. doeltemperatuur", "type": "integer", "default": 30 },
-      "faultSensors": { "title": "Storingssensoren (Kachel storing / Pellets op)", "type": "boolean", "default": true },
-      "pelletErrors": { "title": "Foutcodes die 'pellets op' betekenen", "type": "array", "items": { "type": "integer" }, "default": [3] },
-      "blockStartOnFault": { "title": "Aanzetten weigeren bij storing", "type": "boolean", "default": true },
-      "staleAfterMinutes": { "title": "Toon 'Geen reactie' na zoveel minuten zonder antwoord (0 = nooit, laatste waarde blijven tonen)", "type": "integer", "default": 0 },
-      "debug": { "title": "Debug: log elke poll", "type": "boolean", "default": false },
-      "exhaustSensor": { "title": "Rookgastemperatuur als sensor", "type": "boolean", "default": true }
+      "name": { "title": "Name", "type": "string", "default": "Pellet stove" },
+      "host": { "title": "IP address", "type": "string", "placeholder": "192.168.1.50", "required": true },
+      "port": { "title": "Port", "type": "integer", "default": 80 },
+      "protocol": { "title": "Module", "type": "string", "default": "lite", "oneOf": [ { "title": "4HEAT Lite (2WC)", "enum": ["lite"] }, { "title": "Older 4HEAT (SEL/SEC)", "enum": ["sel"] } ] },
+      "pollInterval": { "title": "Poll interval (seconds, min 30)", "type": "integer", "default": 60 },
+      "temperatureRegister": { "title": "Current temperature register (older module)", "type": "string", "default": "30017", "description": "30017 = boiler water, 30006 = room temperature (some models only)" },
+      "targetRegister": { "title": "Target temperature register (older module)", "type": "string", "default": "20180" },
+      "minTemp": { "title": "Min. target temperature", "type": "integer", "default": 10 },
+      "maxTemp": { "title": "Max. target temperature", "type": "integer", "default": 30 },
+      "faultSensors": { "title": "Fault sensors (Stove fault / Out of pellets)", "type": "boolean", "default": true },
+      "pelletErrors": { "title": "Error codes that mean 'out of pellets'", "type": "array", "items": { "type": "integer" }, "default": [3] },
+      "blockStartOnFault": { "title": "Refuse to start while the stove reports a fault", "type": "boolean", "default": true },
+      "staleAfterMinutes": { "title": "Show 'No Response' after this many minutes without an answer (0 = never, keep showing the last value)", "type": "integer", "default": 0 },
+      "debug": { "title": "Debug: log every poll", "type": "boolean", "default": false },
+      "exhaustSensor": { "title": "Exhaust temperature as a sensor", "type": "boolean", "default": true }
     }
   }
 }

@@ -45,10 +45,12 @@ Not implemented: power level (1-6) control, schedules.
 ## HomeKit accessories
 
 - **Thermostat**: off/heat, current room temperature, target temperature (10-30 °C in 0.5 steps by default), fault status
-- **Temperature sensor "Rookgas"**: exhaust gas temperature (optional, own tile)
-- **Contact sensors "Kachel storing" and "Pellets op"** (each its own tile): open (alarm) when the stove reports an error or is blocked, and for the error codes in `pelletErrors` (default `3`, "Er03", which usually means the pellets ran out). Use them for push notifications and automations in the Home app.
+- **Temperature sensor "Exhaust"**: exhaust gas temperature (optional, own tile)
+- **Contact sensors "Stove fault" and "Out of pellets"** (each its own tile): open (alarm) when the stove reports an error or is blocked, and for the error codes in `pelletErrors` (default `3`, "Er03", which usually means the pellets ran out). Use them for push notifications and automations in the Home app.
 
-The stove's error is also written to the Homebridge log, e.g. `Storing van de kachel: Er03 (...), mogelijk pellets op`.
+The stove's error is also written to the Homebridge log, e.g. `Stove fault: Er03 (...), possibly out of pellets`.
+
+Upgrading from a version with Dutch names: existing tiles keep their name ("Rookgas", "Kachel storing", "Pellets op"). Rename them in the Home app if you like; rooms and automations are not affected.
 
 **Starting is refused while the stove is blocked.** When you switch the thermostat to heat while the stove reports an error or a blocked state, the plugin does not send the start command: Home shows the accessory as "not allowed in the current state" and the log explains why. Fix the cause on the stove (refill pellets, clean the burn pot) and unblock it there; this plugin never resets a block. Turning the stove off is always possible. Disable with `blockStartOnFault: false`.
 
@@ -77,8 +79,8 @@ docker restart homebridge
 ```json
 {
   "platform": "FourHeatLite",
-  "name": "Pelletkachel",
-  "host": "192.168.1.47",
+  "name": "Pellet stove",
+  "host": "192.168.1.50",
   "protocol": "lite",
   "_bridge": {
     "name": "Stove bridge",
@@ -96,7 +98,7 @@ docker restart homebridge
 | `pollInterval` | `60` | Seconds between polls, minimum 30 |
 | `minTemp` / `maxTemp` | `10` / `30` | Target temperature range |
 | `exhaustSensor` | `true` | Expose exhaust temperature as a sensor |
-| `faultSensors` | `true` | Expose the "Kachel storing" and "Pellets op" contact sensors |
+| `faultSensors` | `true` | Expose the "Stove fault" and "Out of pellets" contact sensors |
 | `pelletErrors` | `[3]` | Error codes that mean "out of pellets" |
 | `blockStartOnFault` | `true` | Refuse the start command while the stove reports an error or block |
 | `staleAfterMinutes` | `0` | Show "No Response" in HomeKit after this many minutes without an answer from the module (`0` = never, keep showing the last value) |
@@ -119,7 +121,7 @@ docker restart homebridge
 No dependencies, just Node 18+:
 
 ```bash
-export FOURHEAT_HOST=192.168.1.47
+export FOURHEAT_HOST=192.168.1.50
 node app.js probe     # raw replies to a few read-only commands
 node app.js status
 node app.js on

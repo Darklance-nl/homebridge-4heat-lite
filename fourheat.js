@@ -10,7 +10,7 @@ class FourHeat {
     this.port = port;
     this.timeout = timeout;
     this.log = log;
-    this.gap = parseInt(process.env.GAP_MS || '2500', 10); // pauze tussen opdrachten
+    this.gap = parseInt(process.env.GAP_MS || '2500', 10); // pause between commands
     this.queue = Promise.resolve();
   }
 
@@ -33,7 +33,7 @@ class FourHeat {
         done = true;
         clearTimeout(timer);
         clearTimeout(idle);
-        sock.end(); // netjes sluiten (FIN), de module kan slecht tegen afgebroken verbindingen
+        sock.end(); // close cleanly (FIN), the module cannot cope with aborted connections
         setTimeout(() => sock.destroy(), 300).unref();
         if (err && !buf) return reject(err);
         resolve(buf);
@@ -96,9 +96,9 @@ function balanced(s) {
 
 // Values of register 30001 (state)
 const STATE_NAMES = {
-  0: 'Uit', 3: 'Stabilisatie', 5: 'Aan', 6: 'Modulatie', 7: 'Uitdoven',
-  8: 'Veiligheid', 9: 'Geblokkeerd', 10: 'Herstart ontsteking', 11: 'Standby',
-  30: 'Ontsteking', 31: 'Controle', 33: 'Ontsteking',
+  0: 'Off', 3: 'Stabilisation', 5: 'On', 6: 'Modulation', 7: 'Extinguishing',
+  8: 'Safety', 9: 'Blocked', 10: 'Ignition recovery', 11: 'Standby',
+  30: 'Ignition', 31: 'Check', 33: 'Ignition',
 };
 const OFF_STATES = new Set([0, 7]);
 const HEATING_STATES = new Set([3, 5, 6, 10, 30, 31, 32, 33]);
