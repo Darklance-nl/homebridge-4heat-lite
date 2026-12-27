@@ -17,6 +17,11 @@ const recordsOf = (resp) => {
   if (!m) return [];
   return [...m[1].matchAll(/"([0-9a-fA-F]*)"/g)].map((x) => x[1].toLowerCase()).filter(Boolean);
 };
+// Antwoord op ["2WL","0"]: alle records in een keer, ["2WL","<aantal>","rec1","rec2",...]. Afgekapt of ongeldig: null.
+const allRecordsOf = (resp) => {
+  const m = /^\s*\["2WL","\d+"((?:,"[0-9a-fA-F]*")+)\]\s*$/.exec(resp || '');
+  return m ? [...m[1].matchAll(/"([0-9a-fA-F]*)"/g)].map((x) => x[1].toLowerCase()).filter(Boolean) : null;
+};
 // Setpoint-record: <reg 3 bytes><waarde 2><min 0x0064 2><max 0x0190 2>...
 function findSetpoints(recs) {
   return recs.filter((h) => h.length >= 18 && h.startsWith('12') && h.substr(10, 4) === '0064' && h.substr(14, 4) === '0190')
@@ -43,12 +48,13 @@ function findExhaust(recs) {
 }
 
 class Lite {
-  constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
+  constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.bulk = true; this.bulkMisses = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
   // ERR 1 5 = bezet (kort wachten); ERR 1 4 = leesverzoeken tijdelijk geweigerd (langer wachten).
-  async ask(hex, tries = 4) {
+  ask(hex, tries = 4) { return this.request(q(hex), tries); }
+  async request(message, tries) {
     let raw = '';
     for (let i = 0; i < tries; i++) {
-      raw = await this.dev.send(q(hex));
+      raw = await this.dev.send(message);
       const e = /^\s*\["ERR","1","([45])"\]/.exec(raw);
       if (!e) return raw;
       if (i < tries - 1) await new Promise((r) => setTimeout(r, e[1] === '4' ? 6000 : 2000));
@@ -71,7 +77,31 @@ class Lite {
     if (/^\s*\["ERR"/.test(raw)) throw new Error(`module weigert de opdracht: ${raw.trim().slice(0, 60)}`);
     return raw;
   }
+  // Bij voorkeur alles met een verzoek; kan de module dat niet, dan de losse registers.
   async status() {
+    if (this.bulk) {
+      const s = await this.statusAll();
+      if (s) { this.bulkMisses = 0; return s; }
+      if (++this.bulkMisses >= 3) this.bulk = false; // tot de volgende herstart
+    }
+    return this.statusSeparate();
+  }
+  async statusAll() {
+    const raw = await this.request('["2WL","0"]', 2);
+    const recs = allRecordsOf(raw);
+    const d = recs && decode0310(recs.find((h) => h.length === 38 && h.startsWith('10')));
+    if (!d) return null;
+    const setpoints = findSetpoints(recs);
+    const t = recs.find((h) => h.startsWith(this.targetReg));
+    if (t) { this.lastTarget = u16(t, 3) / 10; this.targetAt = Date.now(); }
+    let exhaust = d.exhaust;
+    if (this.readExhaust) {
+      const v = findExhaust(recs);
+      if (v !== null) { exhaust = v; this.lastExhaust = v; this.exhaustAt = Date.now(); }
+    }
+    return { ...d, exhaust, target: this.lastTarget, setpoints, raw, rawTarget: null };
+  }
+  async statusSeparate() {
     let raw, recs, d, setpoints = [];
     for (let i = 0; i < 3 && !d; i++) { // soms komt een cache-dump i.p.v. het statusblok
       raw = await this.ask('0310');
@@ -109,4 +139,4 @@ class Lite {
     return this.command(`05${this.targetReg}${w(c)}${w(min)}${w(max)}0001000100`);
   }
 }
-module.exports = { recordsOf, findSetpoints, findExhaust, Lite, decode0310, hexOf, STATES, ERRORS };
+module.exports = { recordsOf, allRecordsOf, findSetpoints, findExhaust, Lite, decode0310, hexOf, STATES, ERRORS };

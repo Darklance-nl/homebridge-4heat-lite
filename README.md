@@ -38,7 +38,7 @@ Verified on a Dielle Borea Hybrid with a 4HEAT Lite module:
 | Power on | works |
 | Power off | works |
 | Set target temperature | works (register `120069`) |
-| Exhaust temperature sensor | reads register `12ffff` (whole °C) when status byte 4 is `0` |
+| Exhaust temperature sensor | works (register `12ffff`, whole °C) |
 
 Not implemented: power level (1-6) control, schedules.
 
@@ -134,6 +134,7 @@ Environment: `FOURHEAT_HOST`, `FOURHEAT_PORT`, `WEB_PORT`, `PROTO` (`lite`|`sel`
 ## Protocol notes (4HEAT Lite, "2WC")
 
 - Plain JSON arrays over a TCP socket to port 80, no HTTP.
+- Everything at once: `["2WL","0"]` returns `["2WL","<count>", ...]` with the status block, exhaust, room and target temperature and other registers. The plugin uses this for every poll: one request instead of two or three. If the module does not support it, the plugin falls back to the separate requests below.
 - Status: `["2WC","1","0310"]` returns 19 bytes: header `0x10`, error, flag, ?, exhaust °C, state, error code on the display, ..., room temperature at bytes 10-11 (0.1 °C).
 - Error: seen with E03 on the display: byte 1 was `0x20` and byte 6 was `3`. The plugin uses byte 6, and byte 1 only when the stove is blocked (state 8 or 9). Otherwise byte 1 is a flag: `0x20` stays set after the error is gone, and `0x01` was seen during a normal check-up.
 - Exhaust temperature: byte 4 stays `0` on some stoves; register `12ffff` (bytes 3-4, whole °C) is used instead.
@@ -176,6 +177,7 @@ Issues with output of `node app.js probe` and `scan` for other stove models are 
 The protocol knowledge comes from other people's reverse-engineering work. This project reuses no code from them:
 
 - [pafernanr/homeassistant-4heatlite](https://github.com/pafernanr/homeassistant-4heatlite) and [gonzague/homeassistant-4heatlite](https://github.com/gonzague/homeassistant-4heatlite): 4HEAT Lite 2WC protocol
+- [rukru/homebridge-4heat](https://github.com/rukru/homebridge-4heat): the `2WL` command that reads everything at once. That plugin regulates the boiler water temperature; have a look at it if you have a hydro stove
 - [Tiemme 4Heat Stove WiFi Controller](https://community.home-assistant.io/t/tiemme-4heat-stove-wifi-controller/374040) (Home Assistant community): the older SEL/SEC protocol
 - [leoshusar/4heat-esphome](https://github.com/leoshusar/4heat-esphome): register documentation for the serial protocol
 
