@@ -1,6 +1,7 @@
 'use strict';
 const { FourHeat, STATE_NAMES, OFF_STATES: SEL_OFF, HEATING_STATES: SEL_HEAT, BLOCK_STATES } = require('./fourheat');
 const { Lite, STATES: LITE_NAMES, ERRORS: LITE_ERRORS } = require('./lite');
+const { ExtraSensors } = require('./sensors');
 
 // Lite (2WC): statuscodes volgens docs van pafernanr/homeassistant-4heatlite
 const LITE_OFF = new Set([0, 7]);
@@ -36,6 +37,15 @@ class FourHeatPlatform {
       this.accessories.push(a);
     }
     return a;
+  }
+
+  sensorUuid(key) { return this.api.hap.uuid.generate(`4heat-${this.config.host}-${key}`); }
+  hasAccessory(key) { return this.accessories.some((x) => x.UUID === this.sensorUuid(key)); }
+  removeAccessory(key) {
+    const a = this.accessories.find((x) => x.UUID === this.sensorUuid(key));
+    if (!a) return;
+    this.api.unregisterPlatformAccessories(PLUGIN, PLATFORM, [a]);
+    this.accessories.splice(this.accessories.indexOf(a), 1);
   }
 
   setup() {
@@ -142,6 +152,9 @@ class FourHeatAccessory {
       this.pelletSvc = mkSensor('Pellets op', 'pellets', () => this.pelletsEmpty());
     }
 
+    if (this.lite) this.extra = new ExtraSensors(platform, this.lite, this.cfg.pollInterval, sensorAcc);
+    else if (Object.values(c.sensors || {}).includes(true)) this.log.warn('Extra sensoren werken alleen met de 4HEAT Lite-module.');
+
     this.failures = 0;
     this.loop();
     this.api.on('shutdown', () => clearTimeout(this.timer));
@@ -150,6 +163,7 @@ class FourHeatAccessory {
   // Poll-lus met backoff: als de module niet reageert, wacht langer (max 10x) zodat hij kan herstellen.
   async loop() {
     await this.poll();
+    if (this.extra && this.state.ok) await this.extra.pollNext();
     const factor = Math.min(2 ** this.failures, 4);
     this.timer = setTimeout(() => this.loop(), this.cfg.pollInterval * factor);
   }

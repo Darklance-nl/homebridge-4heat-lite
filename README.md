@@ -48,6 +48,23 @@ Not implemented: power level (1-6) control, schedules.
 - **Temperature sensor "Rookgas"**: exhaust gas temperature (optional, own tile)
 - **Contact sensors "Kachel storing" and "Pellets op"** (each its own tile): open (alarm) when the stove reports an error or is blocked, and for the error codes in `pelletErrors` (default `3`, "Er03", which usually means the pellets ran out). Use them for push notifications and automations in the Home app.
 
+### Extra sensors (optional, off by default)
+
+| Option in `sensors` | Register | Shown in HomeKit as |
+| --- | --- | --- |
+| `flameLight` | `fffd` | Light sensor "Vlamlicht" (raw value) |
+| `airFlow` | `ffed` | Light sensor "Luchtstroom" (raw value) |
+| `roomTemp` | `fff7` | Temperature sensor |
+| `externalTemp` | `fff6` | Temperature sensor |
+| `boilerTemp`, `dhwTemp`, `bufferTemp`, `flowTemp` | `fffc`, `ffe2`, `fffa`, `ffe4` | Temperature sensors, for stoves with a water circuit |
+| `waterPressure` | `fffb` | Humidity sensor, 0-100% of the range (HomeKit has no pressure sensor) |
+
+**Not verified on a real stove yet**: the register numbers come from [rukru/homebridge-4heat](https://github.com/rukru/homebridge-4heat) and only work with `protocol: lite`. To protect the module, the plugin reads **one** extra sensor per poll, in turn: with 4 sensors and a 60 second interval each value is refreshed every 4 minutes. A tile appears only after the stove returned a value; a sensor that never does is skipped until the next restart. A sensor that has not been updated for 30 minutes or more shows "No Response".
+
+```json
+"sensors": { "flameLight": true, "airFlow": true }
+```
+
 The stove's error is also written to the Homebridge log, e.g. `Storing van de kachel: Er03 (...), mogelijk pellets op`.
 
 **Starting is refused while the stove is blocked.** When you switch the thermostat to heat while the stove reports an error or a blocked state, the plugin does not send the start command: Home shows the accessory as "not allowed in the current state" and the log explains why. Fix the cause on the stove (refill pellets, clean the burn pot) and unblock it there; this plugin never resets a block. Turning the stove off is always possible. Disable with `blockStartOnFault: false`.
@@ -100,6 +117,7 @@ docker restart homebridge
 | `pelletErrors` | `[3]` | Error codes that mean "out of pellets" |
 | `blockStartOnFault` | `true` | Refuse the start command while the stove reports an error or block |
 | `staleAfterMinutes` | `0` | Show "No Response" in HomeKit after this many minutes without an answer from the module (`0` = never, keep showing the last value) |
+| `sensors` | all off | Extra sensors, see [above](#extra-sensors-optional-off-by-default) |
 | `debug` | `false` | Log every poll (state, temperatures and the raw status block) at info level |
 
 **Run it as a child bridge** (`_bridge`, as above). HomeKit allows at most 150 accessories per bridge, and the module is slow, so it should not share a bridge with other plugins.
@@ -176,6 +194,7 @@ Issues with output of `node app.js probe` and `scan` for other stove models are 
 The protocol knowledge comes from other people's reverse-engineering work. This project reuses no code from them:
 
 - [pafernanr/homeassistant-4heatlite](https://github.com/pafernanr/homeassistant-4heatlite) and [gonzague/homeassistant-4heatlite](https://github.com/gonzague/homeassistant-4heatlite): 4HEAT Lite 2WC protocol
+- [rukru/homebridge-4heat](https://github.com/rukru/homebridge-4heat): register numbers of the extra sensors. That plugin regulates the boiler water temperature and also supports schedules; have a look at it if you have a hydro stove
 - [Tiemme 4Heat Stove WiFi Controller](https://community.home-assistant.io/t/tiemme-4heat-stove-wifi-controller/374040) (Home Assistant community): the older SEL/SEC protocol
 - [leoshusar/4heat-esphome](https://github.com/leoshusar/4heat-esphome): register documentation for the serial protocol
 

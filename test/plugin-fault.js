@@ -7,7 +7,7 @@ const svcs = {}; const named = (n) => svcs[n] || (svcs[n] = svc());
 const acc = { displayName: 'x', UUID: 'u', getService: (k) => (k === 'AI' ? named('AI') : k === 'TH' ? named('TH') : null), addService: (k, name) => named(k === 'TH' ? 'TH' : name) };
 let launched; const logs = []; const sent = [];
 class HapStatusError extends Error { constructor(c) { super('hap'); this.code = c; } }
-const api = { hap: { Service: { AccessoryInformation: 'AI', Thermostat: 'TH', TemperatureSensor: 'TS', ContactSensor: 'CS' }, Characteristic: new Proxy({}, { get: (_, k) => String(k) }), uuid: { generate: () => 'u' }, HapStatusError, HAPStatus: { NOT_ALLOWED_IN_CURRENT_STATE: -70412 } },
+const api = { hap: { Service: { AccessoryInformation: 'AI', Thermostat: 'TH', TemperatureSensor: 'TS', ContactSensor: 'CS' }, Characteristic: new Proxy({}, { get: (_, k) => String(k) }), uuid: { generate: (s) => s }, HapStatusError, HAPStatus: { NOT_ALLOWED_IN_CURRENT_STATE: -70412 } },
   on: (e, f) => { if (e === 'didFinishLaunching') launched = f; }, registerPlatformAccessories() {}, platformAccessory: function () { return acc; } };
 const log = { info: (m) => logs.push(m), warn: (m) => logs.push('W ' + m), error: console.log, debug() {} };
 // status 9 (geblokkeerd), fout 3

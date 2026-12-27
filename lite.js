@@ -33,7 +33,7 @@ function decode0310(h) {
   // Alleen bij een blokkade (status 8/9) zonder code in byte 6 gebruiken we byte 1 nog.
   const b1 = byte(h, 1);
   const blocked = [8, 9].includes(byte(h, 5));
-  return { error: byte(h, 6) || (blocked && b1 !== 0x20 ? b1 : 0), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
+  return { error: byte(h, 6) || (blocked && b1 !== 0x20 ? b1 : 0), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10, decimals: Math.min(byte(h, 18), 3) };
 }
 
 // Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...
@@ -43,7 +43,7 @@ function findExhaust(recs) {
 }
 
 class Lite {
-  constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
+  constructor(dev, { exhaust = true } = {}) { this.dev = dev; this.readExhaust = exhaust; this.lastExhaust = null; this.exhaustAt = 0; this.lastTarget = null; this.targetAt = 0; this.decimals = 1; this.targetReg = process.env.TARGET_REG_HEX || '120069'; }
   // ERR 1 5 = bezet (kort wachten); ERR 1 4 = leesverzoeken tijdelijk geweigerd (langer wachten).
   async ask(hex, tries = 4) {
     let raw = '';
@@ -80,6 +80,7 @@ class Lite {
       d = decode0310(recs.find((h) => h.length === 38 && h.startsWith('10')));
     }
     if (!d) throw new Error(`Geen statusblok in antwoord: ${String(raw).slice(0, 120)}`);
+    this.decimals = d.decimals;
     if (setpoints.length) this.lastTarget = setpoints[0].value;
     let target = this.lastTarget, rawTarget = null;
     if (target === null || Date.now() - this.targetAt > 10 * 60 * 1000) { // doeltemperatuur: hooguit elke 10 min lezen
@@ -101,6 +102,12 @@ class Lite {
       if (v !== null) { this.lastExhaust = v; this.exhaustAt = Date.now(); return v; }
     } catch (_) { /* optioneel */ }
     return Date.now() - this.exhaustAt < 5 * 60 * 1000 ? this.lastExhaust : null;
+  }
+  // Eén register lezen, zonder lang te wachten als de module bezet is.
+  async readRegister(reg) {
+    const raw = await this.ask(`0312${reg}`, 1);
+    if (/^\s*\["ERR","1","[45]"\]/.test(raw) || !String(raw || '').trim()) return { busy: true };
+    return { record: recordsOf(raw).find((x) => x.startsWith(`12${reg}`)) || null };
   }
   powerOn() { return this.command('0504000000'); }
   powerOff() { return this.command('0505000000'); }
