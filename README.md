@@ -56,10 +56,8 @@ Not implemented: power level (1-6) control, schedules.
 | `airFlow` | `ffed` | Light sensor "Luchtstroom" (raw value) |
 | `roomTemp` | `fff7` | Temperature sensor |
 | `externalTemp` | `fff6` | Temperature sensor |
-| `boilerTemp`, `dhwTemp`, `bufferTemp`, `flowTemp` | `fffc`, `ffe2`, `fffa`, `ffe4` | Temperature sensors, for stoves with a water circuit |
-| `waterPressure` | `fffb` | Humidity sensor, 0-100% of the range (HomeKit has no pressure sensor) |
 
-**Not verified on a real stove yet**: the register numbers come from [rukru/homebridge-4heat](https://github.com/rukru/homebridge-4heat) and only work with `protocol: lite`. To protect the module, the plugin reads **one** extra sensor per poll, in turn: with 4 sensors and a 60 second interval each value is refreshed every 4 minutes. A tile appears only after the stove returned a value; a sensor that never does is skipped until the next restart. A sensor that has not been updated for 30 minutes or more shows "No Response".
+**Not verified on a real stove yet**: the register numbers come from [rukru/homebridge-4heat](https://github.com/rukru/homebridge-4heat) and only work with `protocol: lite`. To protect the module, the plugin reads **one** extra sensor per poll, in turn: with 2 sensors and a 60 second interval each value is refreshed every 2 minutes. A tile appears only after the stove returned a value; a sensor that never does is skipped until the next restart. A sensor that has not been updated for 30 minutes or more shows "No Response".
 
 ```json
 "sensors": { "flameLight": true, "airFlow": true }

@@ -1,31 +1,20 @@
 'use strict';
 // Extra sensoren van de 4HEAT-module (standaard uit). Registernummers volgens rukru/homebridge-4heat; eigen implementatie.
-// scale 'point': waarde in stappen volgens het aantal decimalen dat het statusblok meldt. 'percent': deel van min-max. 'raw': kale waarde.
+// scale 'point': waarde in stappen volgens het aantal decimalen dat het statusblok meldt. 'raw': kale waarde.
 const EXTRA_SENSORS = [
   { key: 'flameLight', reg: 'fffd', name: 'Vlamlicht', service: 'LightSensor', char: 'CurrentAmbientLightLevel', scale: 'raw' },
   { key: 'airFlow', reg: 'ffed', name: 'Luchtstroom', service: 'LightSensor', char: 'CurrentAmbientLightLevel', scale: 'raw' },
   { key: 'roomTemp', reg: 'fff7', name: 'Kamertemperatuur kachel', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
   { key: 'externalTemp', reg: 'fff6', name: 'Buitentemperatuur kachel', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
-  { key: 'boilerTemp', reg: 'fffc', name: 'Ketelwater', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
-  { key: 'dhwTemp', reg: 'ffe2', name: 'Tapwater', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
-  { key: 'bufferTemp', reg: 'fffa', name: 'Buffervat', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
-  { key: 'flowTemp', reg: 'ffe4', name: 'Aanvoer', service: 'TemperatureSensor', char: 'CurrentTemperature', scale: 'point' },
-  { key: 'waterPressure', reg: 'fffb', name: 'Waterdruk', service: 'HumiditySensor', char: 'CurrentRelativeHumidity', scale: 'percent' },
 ];
-const LIMITS = { TemperatureSensor: [-50, 1000], HumiditySensor: [0, 100], LightSensor: [0.0001, 100000] };
+const LIMITS = { TemperatureSensor: [-50, 1000], LightSensor: [0.0001, 100000] };
 
 const s16 = (h, i) => { const v = parseInt(h.substr(i * 2, 4), 16); return v > 32767 ? v - 65536 : v; };
 
 /** Rekent een registerrecord (12 <reg> <waarde> <min> <max> ...) om naar een HomeKit-waarde, of null als dat niet kan. */
 function convert(def, rec, decimals) {
   if (!rec || rec.length < 18) return null;
-  const [value, min, max] = [s16(rec, 3), s16(rec, 5), s16(rec, 7)];
-  let v = value;
-  if (def.scale === 'point') v = value / 10 ** decimals;
-  if (def.scale === 'percent') {
-    if (max <= min) return null;
-    v = Math.round(((value - min) / (max - min)) * 100);
-  }
+  const v = def.scale === 'point' ? s16(rec, 3) / 10 ** decimals : s16(rec, 3);
   const [lo, hi] = LIMITS[def.service];
   return Math.min(hi, Math.max(lo, v));
 }

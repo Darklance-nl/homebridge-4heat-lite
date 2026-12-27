@@ -28,12 +28,7 @@
           "flameLight": { "title": "Vlamlicht", "type": "boolean", "default": false, "description": "Verschijnt als lichtsensor" },
           "airFlow": { "title": "Luchtstroom", "type": "boolean", "default": false, "description": "Verschijnt als lichtsensor; de kale waarde van de kachel" },
           "roomTemp": { "title": "Kamertemperatuur", "type": "boolean", "default": false, "description": "Staat ook al in de thermostaat" },
-          "externalTemp": { "title": "Buitentemperatuur", "type": "boolean", "default": false },
-          "boilerTemp": { "title": "Ketelwater", "type": "boolean", "default": false, "description": "Alleen kachels met water" },
-          "dhwTemp": { "title": "Tapwater", "type": "boolean", "default": false, "description": "Alleen kachels met water" },
-          "bufferTemp": { "title": "Buffervat", "type": "boolean", "default": false, "description": "Alleen kachels met water" },
-          "flowTemp": { "title": "Aanvoer", "type": "boolean", "default": false, "description": "Alleen kachels met water" },
-          "waterPressure": { "title": "Waterdruk", "type": "boolean", "default": false, "description": "Alleen kachels met water. Verschijnt als luchtvochtigheid, 0-100% van het bereik" }
+          "externalTemp": { "title": "Buitentemperatuur", "type": "boolean", "default": false }
         }
       }
     }
