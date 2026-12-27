@@ -227,9 +227,21 @@ class FourHeatAccessory {
     if (this.ex && s.exhaust !== null) this.ex.updateCharacteristic(C.CurrentTemperature, s.exhaust);
   }
 
+  // Kort: Woning breekt een opdracht af als het antwoord te lang duurt.
+  async refreshFault() {
+    if (!this.lite) return this.poll();
+    try {
+      const d = await this.lite.quickStatus();
+      this.state.code = d.state; this.state.error = d.error;
+    } catch (e) {
+      this.log.warn(`Status controleren mislukt: ${e.message}`);
+      throw new this.api.hap.HapStatusError(-70402); // onbekende status: niet aanzetten
+    }
+  }
+
   async setPower(on) {
     if (on && this.cfg.blockStart) {
-      await this.poll(); // verse status: een melding van een minuut geleden kan verouderd zijn
+      await this.refreshFault(); // verse status: een melding van een minuut geleden kan verouderd zijn
       if (this.stoveFault()) {
         this.log.warn(`Aanzetten geweigerd: kachel meldt storing ${this.errorText(this.state.error)} (status ${this.NAMES[this.state.code] || this.state.code}). Los de oorzaak op en ontgrendel de kachel zelf.`);
         setTimeout(() => this.push(), 1000);

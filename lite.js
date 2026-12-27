@@ -29,7 +29,9 @@ const u16 = (h, i) => parseInt(h.substr(i * 2, 4), 16);
 function decode0310(h) {
   if (!h || h.length < 38 || byte(h, 0) !== 0x10) return null;
   // Bij een blokkade staat de code van het display in byte 6 (E03 -> 03), terwijl byte 1 dan 0x20 is.
-  return { error: byte(h, 6) || byte(h, 1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
+  // 0x20 in byte 1 is dus een vlag en geen foutcode: hij blijft staan als de storing al weg is (gaf een vals 'Er32').
+  const b1 = byte(h, 1);
+  return { error: byte(h, 6) || (b1 === 0x20 ? 0 : b1), on: byte(h, 2) === 1, exhaust: byte(h, 4), state: byte(h, 5), room: u16(h, 10) / 10 };
 }
 
 // Rookgasregister 12ffff: <reg 3 bytes><waarde 2, hele °C>...
@@ -53,6 +55,20 @@ class Lite {
   }
   ingest(raw) { const s = findSetpoints(recordsOf(raw)); if (s.length) { this.lastTarget = s[0].value; this.targetAt = Date.now(); } }
   static detect(resp) { return /"2WC"/.test(resp); }
+  // Alleen het statusblok: snel genoeg voor de controle vlak voor het aanzetten.
+  async quickStatus() {
+    for (let i = 0; i < 2; i++) {
+      const d = decode0310(recordsOf(await this.ask('0310', 2)).find((h) => h.length === 38 && h.startsWith('10')));
+      if (d) return d;
+    }
+    throw new Error('Geen statusblok in antwoord');
+  }
+  // Opdracht versturen. ["ERR",...] betekent geweigerd: opnieuw proberen, daarna een echte fout in plaats van stil falen.
+  async command(hex) {
+    const raw = await this.ask(hex, 2);
+    if (/^\s*\["ERR"/.test(raw)) throw new Error(`module weigert de opdracht: ${raw.trim().slice(0, 60)}`);
+    return raw;
+  }
   async status() {
     let raw, recs, d, setpoints = [];
     for (let i = 0; i < 3 && !d; i++) { // soms komt een cache-dump i.p.v. het statusblok
@@ -84,11 +100,11 @@ class Lite {
     } catch (_) { /* optioneel */ }
     return Date.now() - this.exhaustAt < 5 * 60 * 1000 ? this.lastExhaust : null;
   }
-  powerOn() { return this.dev.send(q('0504000000')); }
-  powerOff() { return this.dev.send(q('0505000000')); }
+  powerOn() { return this.command('0504000000'); }
+  powerOff() { return this.command('0505000000'); }
   async setTarget(c, min = 10, max = 40) {
     const w = (n) => Math.round(n * 10).toString(16).padStart(4, '0');
-    return this.dev.send(q(`05${this.targetReg}${w(c)}${w(min)}${w(max)}0001000100`));
+    return this.command(`05${this.targetReg}${w(c)}${w(min)}${w(max)}0001000100`);
   }
 }
 module.exports = { recordsOf, findSetpoints, findExhaust, Lite, decode0310, hexOf, STATES, ERRORS };
